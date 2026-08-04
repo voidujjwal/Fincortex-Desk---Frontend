@@ -1,0 +1,73 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import Link from 'next/link';
+import { ArrowRight, Plus, Sparkles } from 'lucide-react';
+import { GlassCard } from '@/components/shared/glass-card';
+import { AnalysisCard } from '@/components/shared/analysis-card';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { AnalysisRow } from '@/lib/types';
+
+export function RecentResearch({
+  analyses,
+  isLoading,
+}: {
+  analyses: AnalysisRow[];
+  isLoading: boolean;
+}) {
+  return (
+    <section>
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.45 }}
+        className="mb-4 flex items-center justify-between"
+      >
+        <h2 className="text-lg font-semibold tracking-tight">Recent Research</h2>
+        <Link href="/history">
+          <Button variant="ghost" size="sm">
+            View all <ArrowRight className="ml-1 h-4 w-4" />
+          </Button>
+        </Link>
+      </motion.div>
+
+      {isLoading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-36 rounded-xl" />
+          ))}
+        </div>
+      ) : analyses.length === 0 ? (
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.5 }}
+        >
+          <GlassCard className="flex flex-col items-center justify-center gap-4 p-12 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+              <Plus className="h-7 w-7 text-primary" />
+            </div>
+            <div>
+              <h3 className="font-semibold">No research yet</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Run your first AI multi-agent analysis to see it here.
+              </p>
+            </div>
+            <Link href="/new-analysis">
+              <Button>
+                <Sparkles className="mr-2 h-4 w-4" /> Start Research
+              </Button>
+            </Link>
+          </GlassCard>
+        </motion.div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {analyses.map((a, i) => (
+            <AnalysisCard key={a.id} analysis={a} index={i} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
