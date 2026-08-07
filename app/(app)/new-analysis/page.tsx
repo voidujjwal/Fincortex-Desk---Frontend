@@ -226,7 +226,7 @@ export default function NewAnalysisPage() {
       };
 
       // demo mode: navigate to the demo AAPL analysis
-      if (typeof window !== 'undefined' && localStorage.getItem('tradeagents-demo-user')) {
+      if (typeof window !== 'undefined' && localStorage.getItem('fincortex-desk-demo-user')) {
         toast.success('Demo analysis started. Showing sample AAPL research…');
         router.push('/analysis/demo-1');
         return;

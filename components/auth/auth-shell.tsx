@@ -37,7 +37,7 @@ export function AuthShell({
             </div>
             <div className="flex flex-col">
               <span className="text-lg font-bold tracking-tight">
-                Trade<span className="text-primary">Agents</span>
+                FinCortex <span className="text-primary">Desk</span>
               </span>
             </div>
           </a>

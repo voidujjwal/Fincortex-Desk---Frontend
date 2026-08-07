@@ -101,7 +101,7 @@ export function TopNavbar() {
               <Activity className="h-5 w-5 text-white" />
             </div>
             <span className="text-base font-bold tracking-tight">
-              Trade<span className="text-primary">Agents</span>
+              FinCortex <span className="text-primary">Desk</span>
             </span>
           </Link>
 
@@ -279,7 +279,7 @@ export function MobileNav() {
                 <Activity className="h-5 w-5 text-white" />
               </div>
               <span className="text-base font-bold">
-                Trade<span className="text-primary">Agents</span>
+                FinCortex <span className="text-primary">Desk</span>
               </span>
             </div>
             <nav className="flex flex-1 flex-col gap-1 p-3">

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getCompanyName, getLogoGradient, type WatchStock } from '@/lib/market-data';
 import { api } from '@/lib/api';
 
-const STORAGE_KEY = 'tradeagents-watchlist';
+const STORAGE_KEY = 'fincortex-desk-watchlist';
 
 const DEFAULT_WATCHLIST: WatchStock[] = [
   { ticker: 'AAPL', company: '', market: 'US' },
@@ -17,7 +17,7 @@ const DEFAULT_WATCHLIST: WatchStock[] = [
 
 function isDemoMode(): boolean {
   if (typeof window === 'undefined') return false;
-  return window.localStorage.getItem('tradeagents-demo-user') !== null;
+  return window.localStorage.getItem('fincortex-desk-demo-user') !== null;
 }
 
 /** Fire-and-forget sync of watchlist changes to the backend interests. */

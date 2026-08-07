@@ -9,7 +9,7 @@ export function SettingsSync() {
 
   useEffect(() => {
     if (done) return;
-    const raw = localStorage.getItem('tradeagents-app');
+    const raw = localStorage.getItem('fincortex-desk-app');
     if (raw) {
       try {
         const parsed = JSON.parse(raw);

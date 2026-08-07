@@ -20,7 +20,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'TradeAgents — AI Multi-Agent Trading Research Platform',
+  title: 'FinCortex Desk — AI Multi-Agent Trading Research Platform',
   description:
     'Multiple AI agents collaborate to produce institutional-grade stock research. Technical, fundamental, news, and social analysts debate before a final trading verdict.',
 };

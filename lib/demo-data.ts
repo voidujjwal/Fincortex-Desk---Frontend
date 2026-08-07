@@ -2,7 +2,7 @@ import type { Analysis, Profile, UserSettings } from './types';
 
 export const DEMO_PROFILE: Profile = {
   id: 'demo-user-00000000-0000-0000-0000-000000000000',
-  email: 'demo@tradeagents.app',
+  email: 'demo@fincortexdesk.app',
   full_name: 'Demo Trader',
   avatar_url: '',
   subscription: 'pro',

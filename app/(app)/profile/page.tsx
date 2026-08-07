@@ -95,7 +95,7 @@ import { useAppStore } from '@/lib/store';
 import { getSupabase } from '@/lib/supabase-singleton';
 import type { AgentStatus } from '@/lib/types';
 
-const DEMO_KEY = 'tradeagents-demo-user';
+const DEMO_KEY = 'fincortex-desk-demo-user';
 
 const AVATAR_GRADIENTS = [
   { name: 'Aurora', value: 'from-primary via-chart-2 to-chart-4' },

@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import type { Session, User } from '@supabase/supabase-js';
 import { getSupabase } from '@/lib/supabase-singleton';
 
-const DEMO_KEY = 'tradeagents-demo-user';
+const DEMO_KEY = 'fincortex-desk-demo-user';
 const DEMO_COOKIE = 'ta-demo-session';
 
 export interface DemoUser {
@@ -41,7 +41,7 @@ function clearDemoCookie() {
 export function startDemoSession() {
   const demo: DemoUser = {
     id: 'demo-user-00000000-0000-0000-0000-000000000000',
-    email: 'demo@tradeagents.ai',
+    email: 'demo@fincortexdesk.ai',
     user_metadata: {
       full_name: 'Demo Trader',
       avatar_url: '',

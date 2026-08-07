@@ -68,7 +68,7 @@ export default function SignupPage() {
         });
       }
 
-      toast.success('Account created! Welcome to TradeAgents.');
+      toast.success('Account created! Welcome to FinCortex Desk.');
       router.push('/dashboard');
       router.refresh();
     } catch (err) {

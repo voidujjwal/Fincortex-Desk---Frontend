@@ -102,7 +102,7 @@ export default function HistoryPage() {
     async function load() {
       setLoading(true);
       try {
-        if (typeof window !== 'undefined' && localStorage.getItem('tradeagents-demo-user')) {
+        if (typeof window !== 'undefined' && localStorage.getItem('fincortex-desk-demo-user')) {
           setRows(DEMO_ANALYSES);
           return;
         }

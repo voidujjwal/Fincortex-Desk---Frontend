@@ -1,6 +1,6 @@
 import type { AgentKey, Decision, Market, RiskLevel } from './types';
 
-export const APP_NAME = 'TradeAgents';
+export const APP_NAME = 'FinCortex Desk';
 export const APP_TAGLINE = 'AI Multi-Agent Trading Research Platform';
 
 export const MARKETS: { value: Market; label: string; symbol: string }[] = [

@@ -24,7 +24,7 @@ import type { AnalysisRow } from '@/lib/types';
 
 function isDemoMode(): boolean {
   if (typeof window === 'undefined') return false;
-  return window.localStorage.getItem('tradeagents-demo-user') !== null;
+  return window.localStorage.getItem('fincortex-desk-demo-user') !== null;
 }
 
 export default function DashboardPage() {

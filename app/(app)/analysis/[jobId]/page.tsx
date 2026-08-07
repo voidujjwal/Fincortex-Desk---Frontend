@@ -37,7 +37,7 @@ import type {
 
 function isDemoMode(): boolean {
   if (typeof window === 'undefined') return false;
-  return localStorage.getItem('tradeagents-demo-user') !== null;
+  return localStorage.getItem('fincortex-desk-demo-user') !== null;
 }
 
 export default function AnalysisPage() {

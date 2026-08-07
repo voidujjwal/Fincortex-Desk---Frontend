@@ -8,7 +8,7 @@ const NEWS_STALE_MS = 4 * 60 * 60 * 1000;
 
 function isDemoMode(): boolean {
   if (typeof window === 'undefined') return false;
-  return window.localStorage.getItem('tradeagents-demo-user') !== null;
+  return window.localStorage.getItem('fincortex-desk-demo-user') !== null;
 }
 
 export interface NewsFeedData {

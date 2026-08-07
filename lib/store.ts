@@ -54,7 +54,7 @@ export const useAppStore = create<AppState>()(
       setCommandOpen: (v) => set({ commandOpen: v }),
     }),
     {
-      name: 'tradeagents-app',
+      name: 'fincortex-desk-app',
       partialize: (s) => ({
         sidebarCollapsed: s.sidebarCollapsed,
         settings: s.settings,
