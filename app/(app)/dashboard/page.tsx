@@ -51,7 +51,7 @@ export default function DashboardPage() {
       if (a.decision && !map[a.ticker]) {
         map[a.ticker] = {
           decision: a.decision,
-          confidence: a.confidence ?? 0,
+          confidence: a.confidence ?? null,
           id: a.id,
         };
       }
@@ -116,9 +116,11 @@ export default function DashboardPage() {
     return d.toDateString() === new Date().toDateString();
   }).length;
   const completed = analyses.filter((a) => a.status === 'completed');
-  const avgConfidence = completed.length
-    ? Math.round(completed.reduce((s, a) => s + (a.confidence || 0), 0) / completed.length)
-    : 0;
+  // Average only over runs where the trader stated a confidence.
+  const rated = completed.filter((a) => a.confidence != null);
+  const avgConfidence = rated.length
+    ? Math.round(rated.reduce((s, a) => s + (a.confidence as number), 0) / rated.length)
+    : null;
   const dailyLimit = usage?.daily_limit ?? profile?.daily_limit ?? 4;
   const used = usage?.used_today ?? todayAnalyses;
   const remaining = usage?.remaining ?? Math.max(0, dailyLimit - used);

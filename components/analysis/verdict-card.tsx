@@ -50,10 +50,10 @@ function buildMarkdown(v: VerdictOutput, ticker: string): string {
 
 ## Final Decision: ${v.decision}
 
-- **Confidence:** ${v.confidence}%
-- **Risk Level:** ${v.riskLevel}
-- **Bull Score:** ${v.bullScore}
-- **Bear Score:** ${v.bearScore}
+- **Confidence:** ${v.confidence != null ? `${v.confidence}%` : 'Not stated'}
+- **Risk Level:** ${v.riskLevel ?? 'Not rated'}
+- **Bull conviction:** ${v.bullScore != null ? `${v.bullScore}%` : 'Not stated'}
+- **Bear conviction:** ${v.bearScore != null ? `${v.bearScore}%` : 'Not stated'}
 
 ### Summary
 ${v.summary}
@@ -164,7 +164,11 @@ export function VerdictCard({
 
   async function handleShare() {
     if (!verdict) return;
-    const text = `${ticker}: ${verdict.decision} (${verdict.confidence}% confidence, ${verdict.riskLevel} risk) via FinCortex Desk`;
+    const details = [
+      verdict.confidence != null ? `${verdict.confidence}% confidence` : null,
+      verdict.riskLevel ? `${verdict.riskLevel} risk` : null,
+    ].filter(Boolean);
+    const text = `${ticker}: ${verdict.decision}${details.length ? ` (${details.join(', ')})` : ''} via FinCortex Desk`;
     try {
       if (navigator.share) {
         await navigator.share({ title: `${ticker} Verdict`, text });
@@ -256,7 +260,9 @@ export function VerdictCard({
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
                   <span className="text-muted-foreground">
                     Confidence{' '}
-                    <span className="font-semibold text-foreground">{verdict.confidence}%</span>
+                    <span className="font-semibold text-foreground">
+                      {verdict.confidence != null ? `${verdict.confidence}%` : 'not stated'}
+                    </span>
                   </span>
                   {riskLevel && RiskIcon && (
                     <span
