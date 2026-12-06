@@ -87,6 +87,8 @@ export interface LandingPayload {
   showcase: Showcase | null;
   quotes: Quote[];
   series: SeriesPoint[];
+  /** Six months of daily closes for every ticker in `quotes`. */
+  series_by_ticker?: Record<string, SeriesPoint[]>;
   news: Headline[];
 }
 

@@ -64,29 +64,29 @@ export function StatsBand({ stats }: { stats: LandingStats }) {
   );
 
   return (
-    <div ref={root} className="mx-auto max-w-[1100px]">
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.06] lg:grid-cols-4">
-        {figures.map((f) => (
-          <div key={f.label} className="bg-stage px-6 py-8">
-            <dd className="font-mono text-4xl tracking-tight text-white md:text-5xl">
+    <div ref={root}>
+      <dl className="grid grid-cols-2 gap-y-8 lg:grid-cols-4 lg:divide-x lg:divide-border">
+        {figures.map((f, i) => (
+          <div key={f.label} className={cn('flex flex-col-reverse', i > 0 && 'lg:pl-8')}>
+            <dt className="mt-2 text-sm text-muted-foreground">{f.label}</dt>
+            <dd className="font-display text-5xl tabular-nums tracking-[-0.02em] text-foreground">
               <span data-count={f.value} data-decimals={f.decimals}>
                 {f.value.toFixed(f.decimals)}
               </span>
               {f.suffix}
             </dd>
-            <dt className="mt-3 text-sm text-white/55">{f.label}</dt>
           </div>
         ))}
       </dl>
 
-      <div data-mix-row className="mt-8">
-        <div className="flex h-3 gap-1 overflow-hidden rounded-full">
+      <div data-mix-row className="mt-12">
+        <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full">
           {STANCE_ORDER.map((s) =>
             stats.stances[s.key] ? (
               <span
                 key={s.key}
                 data-mix
-                className={cn('h-full rounded-full', s.bar)}
+                className={cn('h-full', s.bar)}
                 style={{ width: `${(stats.stances[s.key] / total) * 100}%` }}
               />
             ) : null
@@ -94,13 +94,13 @@ export function StatsBand({ stats }: { stats: LandingStats }) {
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
           {STANCE_ORDER.map((s) => (
-            <span key={s.key} className="flex items-center gap-2 text-white/60">
+            <span key={s.key} className="flex items-center gap-2 text-muted-foreground">
               <span className={cn('h-2 w-2 rounded-full', s.bar)} />
               {s.label}
-              <span className={cn('font-mono', s.text)}>{stats.stances[s.key]}</span>
+              <span className={cn('tabular-nums', s.text)}>{stats.stances[s.key]}</span>
             </span>
           ))}
-          <span className="text-white/35 sm:ml-auto">Last run finished {formatDate(stats.last_completed_at)}</span>
+          <span className="text-muted-foreground sm:ml-auto">Last run finished {formatDate(stats.last_completed_at)}</span>
         </div>
       </div>
     </div>

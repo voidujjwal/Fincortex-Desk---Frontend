@@ -1,4 +1,4 @@
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { Inter, JetBrains_Mono, Newsreader } from 'next/font/google';
 import './globals.css';
 import '@/styles/themes/frost-slate.css';
 import { DEFAULT_THEME } from '@/styles/themes';
@@ -21,6 +21,13 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
+const newsreader = Newsreader({
+  subsets: ['latin'],
+  variable: '--font-display',
+  display: 'swap',
+  style: ['normal'],
+});
+
 export const metadata: Metadata = {
   title: 'FinCortex Desk — AI Multi-Agent Trading Research Platform',
   description:
@@ -35,7 +42,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme={DEFAULT_THEME} suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${jetbrainsMono.variable} font-sans`}
+        className={`${inter.variable} ${jetbrainsMono.variable} ${newsreader.variable} font-sans`}
         suppressHydrationWarning
       >
         <ThemeProvider

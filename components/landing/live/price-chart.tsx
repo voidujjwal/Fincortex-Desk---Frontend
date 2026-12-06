@@ -3,30 +3,44 @@
 import { useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { formatPrice, type SeriesPoint } from '@/lib/landing-data';
+import { formatPrice, type SeriesPoint, type Stance } from '@/lib/landing-data';
 
-const W = 600;
-const H = 220;
-const PAD_Y = 14;
+const W = 800;
+const H = 260;
+const PAD_Y = 16;
+
+export interface ChartMarker {
+  date: string;
+  label: string;
+  stance: Stance;
+}
+
+const MARK_TONE: Record<Stance, string> = {
+  bullish: 'hsl(var(--gain))',
+  bearish: 'hsl(var(--loss))',
+  neutral: 'hsl(var(--chart-3))',
+};
 
 /**
- * Real close-price series as an area chart. The line draws itself in on
- * mount; pointer hover shows the date and close under a crosshair.
+ * Close-price line for one ticker. Redraws when the series changes, tracks the
+ * pointer 1:1 with a crosshair, and can pin the desk's call on the date it was made.
  */
 export function PriceChart({
   series,
   ticker,
+  marker,
   className,
 }: {
   series: SeriesPoint[];
   ticker: string;
+  marker?: ChartMarker | null;
   className?: string;
 }) {
   const reduce = useReducedMotion();
   const ref = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<number | null>(null);
 
-  const { line, area, points, up } = useMemo(() => {
+  const geo = useMemo(() => {
     const closes = series.map((p) => p.close);
     const min = Math.min(...closes);
     const max = Math.max(...closes);
@@ -36,19 +50,21 @@ export function PriceChart({
       y: PAD_Y + (1 - (p.close - min) / span) * (H - PAD_Y * 2),
     }));
     const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-    return {
-      line: d,
-      area: `${d} L${W},${H} L0,${H} Z`,
-      points: pts,
-      up: closes[closes.length - 1] >= closes[0],
-    };
-  }, [series]);
+    let markIdx = -1;
+    if (marker) {
+      const t = marker.date.slice(0, 10);
+      markIdx = series.findIndex((p) => p.date >= t);
+    }
+    return { d, area: `${d} L${W},${H} L0,${H} Z`, pts, min, max, up: closes[closes.length - 1] >= closes[0], markIdx };
+  }, [series, marker]);
 
   if (series.length < 2) return null;
 
-  const tone = up ? 'hsl(var(--gain))' : 'hsl(var(--loss))';
+  const tone = geo.up ? 'hsl(var(--gain))' : 'hsl(var(--loss))';
   const active = hover !== null ? series[hover] : null;
-  const activePt = hover !== null ? points[hover] : null;
+  const activePt = hover !== null ? geo.pts[hover] : null;
+  const markPt = geo.markIdx >= 0 ? geo.pts[geo.markIdx] : null;
+  const key = `${ticker}-${series[0].date}-${series.length}`;
 
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const box = ref.current?.getBoundingClientRect();
@@ -57,73 +73,132 @@ export function PriceChart({
     setHover(Math.round(ratio * (series.length - 1)));
   };
 
+  const shortDate = (iso: string) =>
+    new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
   return (
-    <div className={cn('relative', className)}>
-      <svg
-        ref={ref}
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="none"
-        className="h-full w-full touch-none"
-        onPointerMove={onMove}
-        onPointerLeave={() => setHover(null)}
-        role="img"
-        aria-label={`${ticker} closing prices, last ${series.length} trading days`}
-      >
-        <defs>
-          <linearGradient id={`fill-${ticker}`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor={tone} stopOpacity="0.28" />
-            <stop offset="100%" stopColor={tone} stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {[0.25, 0.5, 0.75].map((f) => (
-          <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="white" strokeOpacity="0.05" />
-        ))}
-        <motion.path
-          d={area}
-          fill={`url(#fill-${ticker})`}
-          initial={reduce ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1.2, delay: 0.9 }}
-        />
-        <motion.path
-          d={line}
-          fill="none"
-          stroke={tone}
-          strokeWidth="2"
-          vectorEffect="non-scaling-stroke"
-          strokeLinejoin="round"
-          initial={reduce ? false : { pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 1.8, ease: [0.65, 0, 0.35, 1], delay: 0.5 }}
-        />
-        {activePt && (
-          <>
+    <div className={cn('relative flex flex-col', className)}>
+      <div className="relative min-h-0 flex-1">
+        <svg
+          ref={ref}
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="none"
+          className="h-full w-full cursor-crosshair touch-none"
+          onPointerMove={onMove}
+          onPointerLeave={() => setHover(null)}
+          role="img"
+          aria-label={`${ticker} daily closes, ${series.length} trading days`}
+        >
+          <defs>
+            <linearGradient id={`fill-${key}`} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor={tone} stopOpacity="0.16" />
+              <stop offset="100%" stopColor={tone} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {[0.25, 0.5, 0.75].map((f) => (
+            <line
+              key={f}
+              x1="0"
+              x2={W}
+              y1={H * f}
+              y2={H * f}
+              stroke="hsl(var(--border))"
+              strokeDasharray="2 6"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+          <motion.path
+            key={`a-${key}`}
+            d={geo.area}
+            fill={`url(#fill-${key})`}
+            initial={reduce ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6, delay: 0.25 }}
+          />
+          <motion.path
+            key={`l-${key}`}
+            d={geo.d}
+            fill="none"
+            stroke={tone}
+            strokeWidth="1.75"
+            vectorEffect="non-scaling-stroke"
+            strokeLinejoin="round"
+            initial={reduce ? false : { pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ duration: 0.9, ease: [0.65, 0, 0.35, 1] }}
+          />
+          {markPt && marker && (
+            <line
+              x1={markPt.x}
+              x2={markPt.x}
+              y1="0"
+              y2={H}
+              stroke={MARK_TONE[marker.stance]}
+              strokeOpacity="0.55"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+          {activePt && (
             <line
               x1={activePt.x}
               x2={activePt.x}
               y1="0"
               y2={H}
-              stroke="white"
-              strokeOpacity="0.25"
-              strokeDasharray="3 4"
+              stroke="hsl(var(--foreground))"
+              strokeOpacity="0.3"
               vectorEffect="non-scaling-stroke"
             />
-            <circle cx={activePt.x} cy={activePt.y} r="4" fill={tone} vectorEffect="non-scaling-stroke" />
+          )}
+        </svg>
+
+        {/* dots live in HTML so they stay round under preserveAspectRatio="none" */}
+        {markPt && marker && (
+          <div
+            className="pointer-events-none absolute"
+            style={{ left: `${(markPt.x / W) * 100}%`, top: `${(markPt.y / H) * 100}%` }}
+          >
+            <span
+              className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-background"
+              style={{ background: MARK_TONE[marker.stance] }}
+            />
+            <span
+              className={cn(
+                'absolute -top-9 whitespace-nowrap rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium text-foreground shadow-sm',
+                markPt.x > W * 0.75 ? '-translate-x-full' : '-translate-x-1/2'
+              )}
+            >
+              {marker.label}
+            </span>
+          </div>
+        )}
+        {active && activePt && (
+          <>
+            <span
+              className="pointer-events-none absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-background"
+              style={{ left: `${(activePt.x / W) * 100}%`, top: `${(activePt.y / H) * 100}%`, background: tone }}
+            />
+            <div
+              className="pointer-events-none absolute bottom-2 rounded-md border border-border bg-popover/95 px-2.5 py-1.5 text-[11px] text-muted-foreground shadow-sm backdrop-blur"
+              style={{
+                left: `${(activePt.x / W) * 100}%`,
+                transform: `translateX(${activePt.x > W * 0.7 ? 'calc(-100% - 10px)' : '10px'})`,
+              }}
+            >
+              <span className="block text-[13px] font-medium tabular-nums text-foreground">
+                {formatPrice(active.close, ticker)}
+              </span>
+              {shortDate(active.date)}
+            </div>
           </>
         )}
-      </svg>
-      {active && activePt && (
-        <div
-          className="pointer-events-none absolute top-1 rounded-md border border-white/10 bg-stage/90 px-2.5 py-1.5 text-[11px] text-white/80 backdrop-blur"
-          style={{
-            left: `${(activePt.x / W) * 100}%`,
-            transform: `translateX(${activePt.x > W * 0.7 ? '-105%' : '8px'})`,
-          }}
-        >
-          <span className="block font-mono text-white">{formatPrice(active.close, ticker)}</span>
-          {new Date(active.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-        </div>
-      )}
+      </div>
+      <div className="mt-2 flex justify-between text-[11px] tabular-nums text-muted-foreground">
+        <span>{shortDate(series[0].date)}</span>
+        <span>
+          Range {formatPrice(geo.min, ticker)} to {formatPrice(geo.max, ticker)}
+        </span>
+        <span>{shortDate(series[series.length - 1].date)}</span>
+      </div>
     </div>
   );
 }

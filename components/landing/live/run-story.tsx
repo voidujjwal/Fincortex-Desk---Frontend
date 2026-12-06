@@ -110,16 +110,16 @@ export function RunStory({ run }: { run: Showcase }) {
           <article
             key={a.key}
             data-agent
-            className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-5"
+            className="rounded-xl border border-border bg-card p-5"
           >
             <div className="flex items-center gap-2.5">
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand/15 text-brand-soft">
                 <Icon className="h-4 w-4" />
               </span>
-              <p className="text-sm font-medium text-white">{a.label}</p>
+              <p className="text-sm font-medium text-foreground">{a.label}</p>
             </div>
-            <p className="mt-3 text-[13.5px] leading-relaxed text-white/65">{a.excerpt}</p>
-            <p className="mt-3 truncate font-mono text-[11px] text-white/35">{a.model}</p>
+            <p className="mt-3 text-[13.5px] leading-relaxed text-muted-foreground">{a.excerpt}</p>
+            <p className="mt-3 truncate text-[11px] text-muted-foreground/70">{a.model}</p>
           </article>
         );
       })}
@@ -142,9 +142,9 @@ export function RunStory({ run }: { run: Showcase }) {
             <p className={cn('text-lg font-medium', tone === 'gain' ? 'text-gain' : 'text-loss')}>
               {side} case
             </p>
-            <p className="font-mono text-sm text-white/70">{conf}% conviction</p>
+            <p className="text-sm text-foreground/90">{conf}% conviction</p>
           </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
             <span
               data-meter
               className={cn('block h-full rounded-full', tone === 'gain' ? 'bg-gain' : 'bg-loss')}
@@ -153,21 +153,21 @@ export function RunStory({ run }: { run: Showcase }) {
           </div>
           <ul className="mt-4 space-y-2">
             {data.arguments.map((arg) => (
-              <li key={arg} className="flex gap-2 text-sm text-white/80">
+              <li key={arg} className="flex gap-2 text-sm text-foreground/90">
                 <span className={cn('mt-2 h-1 w-1 shrink-0 rounded-full', tone === 'gain' ? 'bg-gain' : 'bg-loss')} />
                 {arg}
               </li>
             ))}
           </ul>
-          <p className="mt-4 border-t border-white/[0.06] pt-4 text-[13px] leading-relaxed text-white/50">
+          <p className="mt-4 border-t border-border pt-4 text-[13px] leading-relaxed text-muted-foreground">
             {data.excerpt}
           </p>
         </article>
       ))}
-      <p className="text-sm text-white/55 md:col-span-2">
+      <p className="text-sm text-muted-foreground md:col-span-2">
         {run.winner ? (
           <>
-            The research manager sided with the <span className="text-white">{run.winner}</span> case.
+            The research manager sided with the <span className="text-foreground">{run.winner}</span> case.
           </>
         ) : (
           'The research manager weighed both cases.'
@@ -177,9 +177,9 @@ export function RunStory({ run }: { run: Showcase }) {
 
     // 3 — trader + risk
     <div key="t" className="grid grid-cols-1 gap-4 md:grid-cols-[1.4fr_1fr]">
-      <article className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-6">
-        <p className="text-sm font-medium text-white">Trader&apos;s reasoning</p>
-        <p className="mt-3 text-[15px] leading-[1.75] text-white/75">{run.trader.reasoning}</p>
+      <article className="rounded-xl border border-border bg-card p-6">
+        <p className="text-sm font-medium text-foreground">Trader&apos;s reasoning</p>
+        <p className="mt-3 text-[15px] leading-[1.75] text-foreground/90">{run.trader.reasoning}</p>
       </article>
       <dl className="grid content-start gap-3">
         {[
@@ -187,29 +187,29 @@ export function RunStory({ run }: { run: Showcase }) {
           { label: 'Horizon', value: run.trader.horizon ?? '—' },
           { label: 'Risk rating', value: run.risk_level ? decisionLabel(run.risk_level) : '—' },
         ].map((d) => (
-          <div key={d.label} className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-5 py-4">
-            <dt className="text-xs text-white/45">{d.label}</dt>
-            <dd className="mt-1 font-mono text-xl text-white">{d.value}</dd>
+          <div key={d.label} className="rounded-xl border border-border bg-card px-5 py-4">
+            <dt className="text-xs text-muted-foreground/70">{d.label}</dt>
+            <dd className="mt-1 text-xl text-foreground">{d.value}</dd>
           </div>
         ))}
       </dl>
     </div>,
 
     // 4 — verdict
-    <div key="v" className="flex flex-col items-start gap-6 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-8 md:flex-row md:items-center md:gap-10">
+    <div key="v" className="flex flex-col items-start gap-6 rounded-2xl border border-border bg-card p-8 md:flex-row md:items-center md:gap-10">
       <div data-stamp className={cn('rounded-2xl border-2 px-8 py-5 text-center', run.stance === 'bullish' ? 'border-gain' : run.stance === 'bearish' ? 'border-loss' : 'border-chart-3')}>
         <p className={cn('text-5xl font-medium tracking-tight md:text-6xl', STANCE_TEXT[run.stance])}>
           {decisionLabel(run.decision)}
         </p>
-        <p className="mt-1 font-mono text-sm text-white/70">{run.confidence ?? '—'}% confidence</p>
+        <p className="mt-1 text-sm text-foreground/90">{run.confidence ?? '—'}% confidence</p>
       </div>
-      <div className="space-y-2 text-sm text-white/60">
+      <div className="space-y-2 text-sm text-muted-foreground">
         <p>
-          <span className="text-white">{run.ticker}</span> on {formatDate(run.completed_at)}
+          <span className="text-foreground">{run.ticker}</span> on {formatDate(run.completed_at)}
         </p>
         <p>Run time {formatRuntime(run.runtime_s)}</p>
         <p>{run.risk_level ? `${decisionLabel(run.risk_level)} risk` : 'Risk not rated'}</p>
-        <p className="max-w-xs pt-2 text-xs text-white/35">Research output, not investment advice.</p>
+        <p className="max-w-xs pt-2 text-xs text-muted-foreground/70">Research output, not investment advice.</p>
       </div>
     </div>,
   ];
@@ -220,7 +220,7 @@ export function RunStory({ run }: { run: Showcase }) {
         <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 gap-10 px-6 lg:grid-cols-[300px_1fr] lg:gap-16">
           {/* stage rail */}
           <ol className={cn('relative hidden lg:block', !pinned && 'lg:hidden')}>
-            <span className="absolute bottom-4 left-[15px] top-4 w-px bg-white/10" />
+            <span className="absolute bottom-4 left-[15px] top-4 w-px bg-border" />
             <span data-rail className="absolute bottom-4 left-[15px] top-4 w-px origin-top bg-brand" />
             {STAGES.map((s, i) => (
               <li key={s.title}>
@@ -233,16 +233,16 @@ export function RunStory({ run }: { run: Showcase }) {
                   <span
                     className={cn(
                       'relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full border transition-colors duration-300',
-                      i <= active ? 'border-brand bg-brand text-white' : 'border-white/15 bg-stage text-white/40'
+                      i <= active ? 'border-brand bg-brand text-foreground' : 'border-border bg-background text-muted-foreground/70'
                     )}
                   >
                     <s.icon className="h-4 w-4" />
                   </span>
                   <span>
-                    <span className={cn('block text-[15px] font-medium transition-colors', i === active ? 'text-white' : 'text-white/45 group-hover:text-white/75')}>
+                    <span className={cn('block text-[15px] font-medium transition-colors', i === active ? 'text-foreground' : 'text-muted-foreground/70 group-hover:text-foreground/90')}>
                       {s.title}
                     </span>
-                    <span className={cn('mt-1 block text-[13px] leading-relaxed transition-colors', i === active ? 'text-white/60' : 'text-white/30')}>
+                    <span className={cn('mt-1 block text-[13px] leading-relaxed transition-colors', i === active ? 'text-muted-foreground' : 'text-muted-foreground/70')}>
                       {s.body}
                     </span>
                   </span>
@@ -261,15 +261,15 @@ export function RunStory({ run }: { run: Showcase }) {
                 className={cn(pinned && 'absolute inset-0 flex flex-col justify-center')}
               >
                 <div className={cn('mb-5 flex items-center gap-3', pinned && 'hidden')}>
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-brand text-white">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-brand text-foreground">
                     {(() => {
                       const Icon = STAGES[i].icon;
                       return <Icon className="h-4 w-4" />;
                     })()}
                   </span>
                   <div>
-                    <h3 className="text-lg font-medium text-white">{STAGES[i].title}</h3>
-                    <p className="text-sm text-white/50">{STAGES[i].body}</p>
+                    <h3 className="text-lg font-medium text-foreground">{STAGES[i].title}</h3>
+                    <p className="text-sm text-muted-foreground">{STAGES[i].body}</p>
                   </div>
                 </div>
                 {p}
