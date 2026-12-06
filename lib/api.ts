@@ -35,12 +35,24 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     let detail = text || res.statusText;
     try {
       const j = JSON.parse(text);
-      if (j?.detail) detail = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail);
+      if (typeof j?.detail === 'string') detail = j.detail;
+      // FastAPI validation errors: a list of { loc, msg }.
+      else if (Array.isArray(j?.detail))
+        detail = j.detail
+          .map((d: { loc?: unknown[]; msg?: string }) => {
+            const field = Array.isArray(d.loc) ? d.loc[d.loc.length - 1] : '';
+            const msg = (d.msg || '').replace(/^Value error, /, '');
+            return field ? `${String(field)}: ${msg}` : msg;
+          })
+          .join('; ');
+      else if (j?.detail) detail = JSON.stringify(j.detail);
     } catch {
       // not JSON
     }
-    const err = new Error(`API ${res.status}: ${detail}`) as Error & { status?: number };
+    const err = new Error(`API ${res.status}: ${detail}`) as Error & { status?: number; detail?: string };
     err.status = res.status;
+    // The server's own message, for showing to the user.
+    err.detail = detail;
     throw err;
   }
   return res.json() as Promise<T>;
@@ -51,7 +63,8 @@ export const api = {
     return request('/api/models');
   },
 
-  async getUsage(): Promise<{ used_today: number; remaining: number; daily_limit: number }> {
+  /** daily_limit and remaining are null on plans without a daily limit. */
+  async getUsage(): Promise<{ used_today: number; remaining: number | null; daily_limit: number | null }> {
     return request('/api/usage');
   },
 

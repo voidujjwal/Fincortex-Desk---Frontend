@@ -51,14 +51,16 @@ export function UsageStats({
   completedCount,
 }: {
   used: number;
-  dailyLimit: number;
-  remaining: number;
+  /** null: no daily limit on this plan */
+  dailyLimit: number | null;
+  remaining: number | null;
   total: number;
   today: number;
   avgConfidence: number | null;
   completedCount: number;
 }) {
-  const pct = dailyLimit > 0 ? Math.min(100, (used / dailyLimit) * 100) : 0;
+  const unlimited = dailyLimit == null;
+  const pct = !unlimited && dailyLimit > 0 ? Math.min(100, (used / dailyLimit) * 100) : 0;
 
   return (
     <section className="space-y-4">
@@ -76,15 +78,17 @@ export function UsageStats({
                 <span className="text-sm font-semibold">Daily Usage</span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {remaining} / {dailyLimit} analyses remaining today
+                {unlimited
+                  ? 'No daily limit on your plan'
+                  : `${remaining} / ${dailyLimit} analyses remaining today`}
               </p>
             </div>
             <div className="text-right">
               <span className="text-2xl font-bold">{used}</span>
-              <span className="text-muted-foreground"> / {dailyLimit}</span>
+              <span className="text-muted-foreground">{unlimited ? ' today' : ` / ${dailyLimit}`}</span>
             </div>
           </div>
-          <Progress value={pct} className="mt-4 h-2" />
+          {!unlimited && <Progress value={pct} className="mt-4 h-2" />}
         </GlassCard>
       </motion.div>
 
@@ -102,7 +106,7 @@ export function UsageStats({
           icon={Clock}
           label="Today's Analyses"
           value={String(today)}
-          sub={`Limit: ${dailyLimit}/day`}
+          sub={unlimited ? 'No daily limit' : `Limit: ${dailyLimit}/day`}
           color="text-chart-2"
           delay={0.3}
         />

@@ -220,8 +220,10 @@ export default function ProfilePage() {
 
   const analyses = recent || [];
   const usedToday = usage?.used_today ?? 0;
-  const dailyLimit = usage?.daily_limit ?? 4;
-  const quotaPct = dailyLimit > 0 ? Math.min(100, Math.round((usedToday / dailyLimit) * 100)) : 0;
+  // null means the plan has no daily limit.
+  const dailyLimit: number | null = usage ? usage.daily_limit : 4;
+  const quotaPct =
+    dailyLimit != null && dailyLimit > 0 ? Math.min(100, Math.round((usedToday / dailyLimit) * 100)) : 0;
 
   const recentItems: {
     id: string;
@@ -545,15 +547,17 @@ export default function ProfilePage() {
                   <span className="text-sm font-semibold">Daily Research Quota</span>
                 </div>
                 <span className="text-xs font-medium text-muted-foreground">
-                  {usedToday} of {dailyLimit} used today
+                  {dailyLimit == null ? `${usedToday} today · no daily limit` : `${usedToday} of ${dailyLimit} used today`}
                 </span>
               </div>
-              <div className="mt-3 flex items-center gap-3">
-                <Progress value={quotaPct} className="h-2.5 flex-1" />
-                <Badge variant={quotaPct >= 100 ? 'destructive' : 'secondary'} className="shrink-0">
-                  {usage?.remaining ?? dailyLimit - usedToday} remaining
-                </Badge>
-              </div>
+              {dailyLimit != null && (
+                <div className="mt-3 flex items-center gap-3">
+                  <Progress value={quotaPct} className="h-2.5 flex-1" />
+                  <Badge variant={quotaPct >= 100 ? 'destructive' : 'secondary'} className="shrink-0">
+                    {usage?.remaining ?? Math.max(0, dailyLimit - usedToday)} remaining
+                  </Badge>
+                </div>
+              )}
             </GlassCard>
 
             {/* recent activity */}

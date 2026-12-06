@@ -33,7 +33,27 @@ import type {
   TraderOutput,
   RiskManagerOutput,
   VerdictOutput,
+  SSEEvent,
 } from '@/lib/types';
+
+const STAGE_LABELS: Record<string, string> = {
+  technical: 'market analyst',
+  social: 'social analyst',
+  news: 'news analyst',
+  fundamental: 'fundamentals analyst',
+  debate_bull: 'bull researcher',
+  debate_bear: 'bear researcher',
+  research_manager: 'research manager',
+  trader: 'trader',
+  risk_aggressive: 'aggressive risk analyst',
+  risk_neutral: 'neutral risk analyst',
+  risk_conservative: 'conservative risk analyst',
+  risk_manager: 'portfolio manager',
+};
+
+function stageLabel(key: string): string | undefined {
+  return STAGE_LABELS[key];
+}
 
 function isDemoMode(): boolean {
   if (typeof window === 'undefined') return false;
@@ -115,87 +135,79 @@ export default function AnalysisPage() {
       stream.setVerdict(data.verdict as VerdictOutput);
   }
 
+  function handleEvent(event: SSEEvent) {
+    switch (event.type) {
+      case 'start':
+        if (event.model) stream.initAgent(event.agent, event.model);
+        stream.setConnection('connected');
+        break;
+      case 'chunk':
+        if (event.content) stream.appendAgentContent(event.agent, event.content);
+        break;
+      case 'progress':
+        if (event.agent === 'system') break;
+        stream.setAgent(event.agent, {
+          status: 'running',
+          ...(event.progress != null ? { progress: event.progress } : {}),
+        });
+        break;
+      case 'complete':
+        if (event.agent !== 'system') {
+          // Each event carries the agent's whole latest output, so replace
+          // rather than append: a reconnect replays events without doubling.
+          stream.setAgent(event.agent, {
+            status: 'completed',
+            progress: 100,
+            ...(event.content ? { content: event.content } : {}),
+            completedAt: new Date().toISOString(),
+          });
+          break;
+        }
+        if (event.data) {
+          // The final payload carries the formatted analysis: hydrate every
+          // section and stop the stream (otherwise EventSource reconnects).
+          const data = event.data as unknown as Analysis;
+          setAnalysis(data);
+          hydrateFromAnalysis(data);
+          streamRef.current?.close();
+        }
+        break;
+      case 'error':
+        if (event.agent === 'system') {
+          // The run failed. The final payload follows with the stored reason.
+          setAnalysis((prev) =>
+            prev ? { ...prev, status: 'failed', error_message: event.error ?? prev.error_message } : prev
+          );
+        } else {
+          stream.setAgent(event.agent, { status: 'failed', error: event.error });
+        }
+        break;
+      case 'heartbeat':
+        stream.bumpHeartbeat();
+        break;
+    }
+  }
+
+  function openStream() {
+    streamRef.current?.close();
+    const s = api.streamAnalysis(jobId, {
+      onOpen: () => stream.setConnection('connected'),
+      onError: () => stream.setConnection('reconnecting'),
+      onClose: () => stream.setConnection('disconnected'),
+      onEvent: handleEvent,
+    });
+    streamRef.current = s;
+    return s;
+  }
+
   // SSE streaming (skip in demo mode — data is pre-loaded)
   useEffect(() => {
     if (isDemoMode()) {
       stream.setConnection('connected');
       return;
     }
-
     stream.reset();
-
-    const s = api.streamAnalysis(jobId, {
-      onOpen: () => stream.setConnection('connected'),
-      onError: () => stream.setConnection('reconnecting'),
-      onClose: () => stream.setConnection('disconnected'),
-      onEvent: (event) => {
-        switch (event.type) {
-          case 'start':
-            if (event.model) stream.initAgent(event.agent, event.model);
-            stream.setConnection('connected');
-            break;
-          case 'chunk':
-            if (event.content) stream.appendAgentContent(event.agent, event.content);
-            break;
-          case 'progress':
-            if (event.progress != null) {
-              stream.setAgent(event.agent, { progress: event.progress });
-            }
-            break;
-          case 'complete':
-            stream.setAgent(event.agent, {
-              status: 'completed',
-              progress: 100,
-              completedAt: new Date().toISOString(),
-            });
-            // handle special payloads
-            if (event.agent === 'debate_bull' || event.agent === 'debate_bear') {
-              // debate assembled on complete of either side
-            }
-            if (event.data) {
-              if (event.agent === 'trader') {
-                stream.setTrader(event.data as unknown as TraderOutput);
-              }
-              if (event.agent === 'risk_manager') {
-                stream.setRiskManager(event.data as unknown as RiskManagerOutput);
-              }
-              // final system payload carries the fully formatted analysis;
-              // hydrate every section and stop the stream (backend closes
-              // after this event, otherwise EventSource auto-reconnects forever)
-              if (event.agent === 'system') {
-                const data = event.data as Partial<Analysis>;
-                if (data.debate && 'bull' in data.debate)
-                  stream.setDebate(data.debate as DebateOutput);
-                if (data.trader && 'decision' in data.trader)
-                  stream.setTrader(data.trader as TraderOutput);
-                if (data.risk_manager && 'riskScore' in data.risk_manager)
-                  stream.setRiskManager(data.risk_manager as RiskManagerOutput);
-                if (data.verdict && 'decision' in data.verdict)
-                  stream.setVerdict(data.verdict as VerdictOutput);
-                if (data.agent_outputs) {
-                  for (const [key, out] of Object.entries(data.agent_outputs)) {
-                    stream.setAgent(key, out as AgentOutput);
-                  }
-                }
-                streamRef.current?.close();
-              }
-            }
-            break;
-          case 'error':
-            stream.setAgent(event.agent, {
-              status: 'failed',
-              error: event.error,
-            });
-            stream.setError(event.error || 'Agent failed');
-            break;
-          case 'heartbeat':
-            stream.bumpHeartbeat();
-            break;
-        }
-      },
-    });
-
-    streamRef.current = s;
+    const s = openStream();
     return () => s.close();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobId]);
@@ -209,44 +221,9 @@ export default function AnalysisPage() {
   }
 
   function handleRetry() {
-    streamRef.current?.close();
     stream.reset();
-    // re-open
-    const s = api.streamAnalysis(jobId, {
-      onOpen: () => stream.setConnection('connected'),
-      onError: () => stream.setConnection('reconnecting'),
-      onClose: () => stream.setConnection('disconnected'),
-      onEvent: (event) => {
-        if (event.type === 'chunk' && event.content) {
-          stream.appendAgentContent(event.agent, event.content);
-        }
-        if (event.type === 'start' && event.model) {
-          stream.initAgent(event.agent, event.model);
-        }
-        if (event.type === 'complete') {
-          stream.setAgent(event.agent, { status: 'completed', progress: 100 });
-          if (event.agent === 'system' && event.data) {
-            const data = event.data as Partial<Analysis>;
-            if (data.debate && 'bull' in data.debate)
-              stream.setDebate(data.debate as DebateOutput);
-            if (data.trader && 'decision' in data.trader)
-              stream.setTrader(data.trader as TraderOutput);
-            if (data.risk_manager && 'riskScore' in data.risk_manager)
-              stream.setRiskManager(data.risk_manager as RiskManagerOutput);
-            if (data.verdict && 'decision' in data.verdict)
-              stream.setVerdict(data.verdict as VerdictOutput);
-            if (data.agent_outputs) {
-              for (const [key, out] of Object.entries(data.agent_outputs)) {
-                stream.setAgent(key, out as AgentOutput);
-              }
-            }
-            streamRef.current?.close();
-          }
-        }
-        if (event.type === 'heartbeat') stream.bumpHeartbeat();
-      },
-    });
-    streamRef.current = s;
+    stream.setError(null);
+    openStream();
   }
 
   const ticker = analysis?.ticker || '—';
@@ -299,6 +276,11 @@ export default function AnalysisPage() {
                 </span>
               )}
             </div>
+            {analysis?.notes && (
+              <p className="mt-0.5 line-clamp-1 max-w-[52ch] text-xs text-muted-foreground" title={analysis.notes}>
+                Your notes: {analysis.notes}
+              </p>
+            )}
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -319,7 +301,28 @@ export default function AnalysisPage() {
           {/* left: agents */}
           <ResizablePanel defaultSize={65} minSize={40}>
             <div className="scrollbar-thin h-full overflow-y-auto px-4 py-4 md:px-6">
-              {stream.error && (
+              {analysis?.status === 'failed' && (
+                <div
+                  role="alert"
+                  className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm"
+                >
+                  <div>
+                    <p className="font-medium text-destructive">This analysis didn’t finish</p>
+                    <p className="mt-0.5 text-muted-foreground">
+                      {analysis.error_message || 'No reason was recorded for this run.'}
+                      {analysis.failed_stage && stageLabel(analysis.failed_stage)
+                        ? ` It stopped at the ${stageLabel(analysis.failed_stage)}.`
+                        : ''}
+                      {analysis.usage_refunded ? ' It didn’t count toward today’s limit.' : ''}
+                    </p>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => router.push('/new-analysis')}>
+                    Start a new analysis
+                  </Button>
+                </div>
+              )}
+
+              {stream.error && analysis?.status !== 'failed' && (
                 <div className="mb-4 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
                   {stream.error}
                   <Button

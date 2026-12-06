@@ -121,9 +121,11 @@ export default function DashboardPage() {
   const avgConfidence = rated.length
     ? Math.round(rated.reduce((s, a) => s + (a.confidence as number), 0) / rated.length)
     : null;
-  const dailyLimit = usage?.daily_limit ?? profile?.daily_limit ?? 4;
+  // null means the plan has no daily limit.
+  const dailyLimit: number | null = usage ? usage.daily_limit : (profile?.daily_limit ?? 4);
   const used = usage?.used_today ?? todayAnalyses;
-  const remaining = usage?.remaining ?? Math.max(0, dailyLimit - used);
+  const remaining: number | null =
+    dailyLimit == null ? null : (usage?.remaining ?? Math.max(0, dailyLimit - used));
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 md:px-6 md:py-8">

@@ -55,15 +55,17 @@ const schema = z.object({
   ticker: z
     .string()
     .min(1, 'Ticker is required')
-    .max(10, 'Max 10 characters')
-    .regex(/^[A-Za-z0-9.\-]+$/, 'Letters, numbers, dot, hyphen only'),
+    .max(15, 'Max 15 characters')
+    // Same rule as the API: Yahoo Finance symbols such as AAPL, BRK.B,
+    // INFY.NS, BTC-USD, EURUSD=X and ^GSPC.
+    .regex(/^[A-Za-z0-9^][A-Za-z0-9.\-=^]*$/, 'Use a ticker like AAPL, BRK.B, INFY.NS or BTC-USD'),
   analysis_date: z.string().min(1, 'Date is required'),
   investment_horizon: z.string().min(1, 'Select a horizon'),
   market: z.string().min(1, 'Select a market'),
   research_depth: z.string().default('shallow'),
   quick_think_llm: z.string().optional(),
   deep_think_llm: z.string().optional(),
-  notes: z.string().optional(),
+  notes: z.string().max(1000, 'Keep notes under 1,000 characters').optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -244,7 +246,8 @@ export default function NewAnalysisPage() {
           'Daily research quota reached — you have used all 4 free analyses today. Try again tomorrow.'
         );
       } else {
-        toast.error(err instanceof Error ? err.message : 'Failed to start analysis');
+        const detail = (err as Error & { detail?: string }).detail;
+        toast.error(detail || (err instanceof Error ? err.message : 'Failed to start analysis'));
       }
       setRunning(false);
     }

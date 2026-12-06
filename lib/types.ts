@@ -102,7 +102,8 @@ export interface Analysis {
   company_name: string | null;
   market: Market;
   analysis_date: string;
-  investment_horizon: InvestmentHorizon;
+  /** null on runs made before the horizon was stored */
+  investment_horizon: InvestmentHorizon | null;
   notes: string | null;
   model_selection: ModelSelection;
   status: 'pending' | 'running' | 'completed' | 'failed' | 'canceled';
@@ -118,10 +119,30 @@ export interface Analysis {
   verdict: VerdictOutput | Record<string, never>;
   models_used: string[];
   duration_ms: number | null;
+  /** Why the run failed, safe to show. */
   error_message: string | null;
+  error_code?: string | null;
+  /** Agent key the run was on when it failed. */
+  failed_stage?: string | null;
+  /** True when a failed run was given back to the daily limit. */
+  usage_refunded?: boolean | null;
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  cost_usd?: number | null;
+  token_usage?: Record<string, AgentTokenUsage> | null;
+  agent_timings?: Record<string, number> | null;
   created_at: string;
   updated_at: string;
   completed_at: string | null;
+}
+
+export interface AgentTokenUsage {
+  model: string | null;
+  provider: string | null;
+  calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number | null;
 }
 
 export interface AnalysisRow {
@@ -131,7 +152,7 @@ export interface AnalysisRow {
   company_name: string | null;
   market: Market;
   analysis_date: string;
-  investment_horizon: InvestmentHorizon;
+  investment_horizon: InvestmentHorizon | null;
   notes: string | null;
   model_selection: ModelSelection;
   status: 'pending' | 'running' | 'completed' | 'failed' | 'canceled';
@@ -178,8 +199,11 @@ export interface UserSettings {
 }
 
 export interface SSEEvent {
-  agent: AgentKey | 'system';
+  /** An AgentKey, 'system', or a role without its own panel (e.g. research_manager). */
+  agent: string;
   type: 'start' | 'chunk' | 'progress' | 'complete' | 'error' | 'heartbeat';
+  /** For progress events: 'queued' | 'running'. */
+  status?: string;
   content?: string;
   progress?: number;
   model?: string;
