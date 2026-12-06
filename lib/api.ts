@@ -7,7 +7,7 @@ import type {
 import type { NewsItem } from './market-data';
 import { getSupabase } from './supabase-singleton';
 
-function getApiBase(): string {
+export function getApiBase(): string {
   if (typeof window !== 'undefined') {
     const stored = window.localStorage.getItem('api_endpoint');
     if (stored) return stored.replace(/\/$/, '');
