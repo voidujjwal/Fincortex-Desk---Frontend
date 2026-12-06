@@ -13,15 +13,19 @@ import { RunStory } from '@/components/landing/live/run-story';
 import { SignalDesk } from '@/components/landing/live/signal-desk';
 import { VerdictLedger } from '@/components/landing/live/verdict-ledger';
 import { AosInit } from '@/components/landing/live/aos-init';
+import { DeskMap } from '@/components/landing/live/desk-map';
+import { RecordMethod } from '@/components/landing/live/record-method';
+import { DepthPlans } from '@/components/landing/live/depth-plans';
 
 /* ------------------------------------------------------------------ */
 /*  Content                                                            */
 /* ------------------------------------------------------------------ */
 
 const NAV_LINKS = [
+  { href: '#team', label: 'The desk' },
   { href: '#run', label: 'How a run works' },
   { href: '#calls', label: 'Calls' },
-  { href: '#sources', label: 'Sources' },
+  { href: '#plans', label: 'Plans' },
   { href: '#faq', label: 'FAQ' },
 ];
 
@@ -40,7 +44,11 @@ const FAQS = [
   },
   {
     q: 'Which AI models can I use?',
-    a: 'You can choose a model per agent from OpenAI, Anthropic, Google, xAI, NVIDIA and OpenRouter, or run open models locally through Ollama.',
+    a: 'You can choose a model per agent from OpenAI, Anthropic, Google, xAI, NVIDIA and OpenRouter, or run open models locally through Ollama. Each agent really runs on the model you pick, even when one run mixes providers, and the report shows which model each agent used.',
+  },
+  {
+    q: 'What if an agent doesn’t give a number?',
+    a: 'Then the report says it wasn’t stated. Confidence, conviction, risk/reward and horizon are read only from lines the agents write. The desk never fills a gap with a default value.',
   },
   {
     q: 'Is a call investment advice?',
@@ -49,6 +57,8 @@ const FAQS = [
 ];
 
 const SPRING = { type: 'spring', bounce: 0, duration: 0.35 } as const;
+
+const HEADLINE = 'A dozen AI agents argue over a stock before one makes the call';
 
 type Landing = {
   data?: LandingPayload;
@@ -271,13 +281,22 @@ function Hero({
     <section id="top" className="scroll-mt-24 px-6 pb-20 pt-32 lg:pb-28 lg:pt-40">
       <div className="mx-auto max-w-[1200px]">
         <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
-          <motion.h1
-            {...enter(0)}
-            className="font-display text-[42px] font-normal leading-[1.04] tracking-[-0.025em] text-foreground [text-wrap:balance] sm:text-[56px] lg:text-[72px]"
-          >
-            A dozen AI agents argue over a stock before one makes the call
-          </motion.h1>
-          <motion.div {...enter(1)} className="lg:pb-2">
+          <h1 className="font-display text-[42px] font-normal leading-[1.04] tracking-[-0.025em] text-foreground [text-wrap:balance] sm:text-[56px] lg:text-[72px]">
+            {HEADLINE.split(' ').map((w, i) => (
+              <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-bottom">
+                <motion.span
+                  className="inline-block"
+                  initial={reduce ? false : { y: '105%' }}
+                  animate={{ y: '0%' }}
+                  transition={{ duration: 0.8, delay: 0.05 + 0.045 * i, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {w}
+                  {i < HEADLINE.split(' ').length - 1 ? '\u00a0' : ''}
+                </motion.span>
+              </span>
+            ))}
+          </h1>
+          <motion.div {...enter(6)} className="lg:pb-2">
             <p className="max-w-[440px] text-base leading-[1.7] text-muted-foreground">
               Analysts read price, filings, news and social chatter. Bull and bear researchers debate it, a trader
               drafts the plan and a risk team signs off. You get a call, a confidence score and every argument
@@ -292,7 +311,7 @@ function Hero({
           </motion.div>
         </div>
 
-        <motion.div {...enter(2)} id="console" className="mt-14 scroll-mt-24 lg:mt-20">
+        <motion.div {...enter(8)} id="console" className="mt-14 scroll-mt-24 lg:mt-20">
           {isLoading ? (
             <MarketConsoleSkeleton />
           ) : isError || !data ? (
@@ -328,6 +347,54 @@ function Stats({ landing }: { landing: Landing }) {
         />
         <div className="mt-14">
           <StatsBand stats={stats} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Team() {
+  return (
+    <section id="team" className="scroll-mt-16 border-t border-border px-6 py-24 lg:py-32">
+      <div className="mx-auto max-w-[1200px]">
+        <SectionHead
+          title="Twelve roles, five stages, one call"
+          body="Every run moves through the same desk: analysts gather, researchers argue, a trader plans, a risk team pushes back and a portfolio manager decides."
+        />
+        <div className="mt-14">
+          <DeskMap />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Method() {
+  return (
+    <section id="method" className="scroll-mt-16 border-t border-border px-6 py-24 lg:py-32">
+      <div className="mx-auto max-w-[1200px]">
+        <SectionHead
+          title="How the record stays honest"
+          body="A research desk is only useful if its numbers mean something. These are the rules every run follows."
+        />
+        <div className="mt-14">
+          <RecordMethod />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Plans() {
+  return (
+    <section id="plans" className="scroll-mt-16 border-t border-border px-6 py-24 lg:py-32">
+      <div className="mx-auto max-w-[1200px]">
+        <SectionHead
+          title="Choose the depth, choose the models"
+          body="Start free with daily runs, or go Pro for deeper debates and a different model behind every agent."
+        />
+        <div className="mt-14">
+          <DepthPlans />
         </div>
       </div>
     </section>
@@ -514,9 +581,12 @@ export default function LandingPage() {
       <main>
         <Hero landing={landing} ticker={ticker} onTicker={setTicker} />
         <Stats landing={landing} />
+        <Team />
         <Run landing={landing} />
         <Calls landing={landing} onOpen={openTicker} />
+        <Method />
         <Sources landing={landing} />
+        <Plans />
         <Faq />
         <Cta />
       </main>
