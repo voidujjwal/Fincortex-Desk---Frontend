@@ -269,11 +269,11 @@ const GRADIENTS = [
   'from-sky-500 to-blue-600',
   'from-emerald-500 to-teal-600',
   'from-amber-500 to-orange-600',
-  'from-violet-500 to-purple-600',
+  'from-slate-500 to-slate-700',
   'from-rose-500 to-pink-600',
   'from-cyan-500 to-sky-600',
   'from-lime-500 to-emerald-600',
-  'from-fuchsia-500 to-violet-600',
+  'from-teal-600 to-cyan-800',
 ];
 
 export function getLogoGradient(ticker: string): string {

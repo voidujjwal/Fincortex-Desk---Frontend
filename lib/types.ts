@@ -47,23 +47,25 @@ export interface DebateSide {
   model: string;
   content: string;
   arguments: string[];
-  confidence: number;
+  /** The researcher's stated conviction (CONVICTION: NN%); null if not stated. */
+  confidence: number | null;
 }
 
 export interface DebateOutput {
   bull: DebateSide;
   bear: DebateSide;
-  winner: 'bull' | 'bear' | 'tie';
-  summary: string;
+  /** From the research manager's DEBATE WINNER line; null if not stated. */
+  winner: 'bull' | 'bear' | 'tie' | null;
+  summary: string | null;
   judgeDecision?: string;
 }
 
 export interface TraderOutput {
   decision: Decision;
-  confidence: number;
-  reasoning: string;
-  riskReward: string;
-  timeHorizon: string;
+  confidence: number | null;
+  reasoning: string | null;
+  riskReward: string | null;
+  timeHorizon: string | null;
   entryPrice?: number;
   targetPrice?: number;
   stopLoss?: number;
@@ -73,21 +75,23 @@ export interface TraderOutput {
 }
 
 export interface RiskManagerOutput {
-  riskScore: number;
-  riskLevel: RiskLevel;
-  portfolioRecommendation: string;
-  positionSizeSuggestion: string;
+  riskScore: number | null;
+  riskLevel: RiskLevel | null;
+  portfolioRecommendation: string | null;
+  positionSizeSuggestion: string | null;
   warnings: string[];
   judgment?: string;
 }
 
 export interface VerdictOutput {
   decision: Decision;
-  confidence: number;
-  riskLevel: RiskLevel;
+  /** BUY | OVERWEIGHT | HOLD | UNDERWEIGHT | SELL, as the portfolio manager rated it. */
+  rating?: string | null;
+  confidence: number | null;
+  riskLevel: RiskLevel | null;
   summary: string;
-  bullScore: number;
-  bearScore: number;
+  bullScore: number | null;
+  bearScore: number | null;
   judgment?: string;
 }
 

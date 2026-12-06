@@ -187,7 +187,8 @@ export function NewsFeed({
                           </span>
                           {verdict && (
                             <span className="rounded-full bg-primary/10 px-1.5 py-px text-[9px] font-semibold text-primary">
-                              AI: {verdict.decision} {verdict.confidence}%
+                              AI: {verdict.decision}
+                              {verdict.confidence != null && ` ${verdict.confidence}%`}
                             </span>
                           )}
                         </div>

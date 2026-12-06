@@ -7,7 +7,7 @@ import type {
 import type { NewsItem } from './market-data';
 import { getSupabase } from './supabase-singleton';
 
-function getApiBase(): string {
+export function getApiBase(): string {
   if (typeof window !== 'undefined') {
     const stored = window.localStorage.getItem('api_endpoint');
     if (stored) return stored.replace(/\/$/, '');
@@ -143,8 +143,28 @@ export const api = {
     let es: EventSource | null = null;
     let closed = false;
 
-    const open = () => {
-      es = new EventSource(url);
+    const retry = () =>
+      setTimeout(() => {
+        if (!closed) open();
+      }, 2000);
+
+    // EventSource cannot send an Authorization header, so every (re)connect
+    // first trades the session token for a one-time stream ticket.
+    const open = async () => {
+      let ticket: string;
+      try {
+        ({ ticket } = await request<{ ticket: string }>(`/api/analysis/${jobId}/stream-ticket`, { method: 'POST' }));
+      } catch (err) {
+        if (closed) return;
+        handlers.onError?.(err);
+        const status = (err as { status?: number }).status;
+        // Not found or not yours: reconnecting will not help.
+        if (status === 404 || status === 403) return;
+        retry();
+        return;
+      }
+      if (closed) return;
+      es = new EventSource(`${url}?ticket=${encodeURIComponent(ticket)}`);
 
       es.onopen = () => handlers.onOpen?.();
 
@@ -162,13 +182,11 @@ export const api = {
         handlers.onError?.(err);
         es?.close();
         // auto-reconnect after delay unless explicitly closed
-        setTimeout(() => {
-          if (!closed) open();
-        }, 2000);
+        retry();
       };
     };
 
-    open();
+    void open();
 
     return {
       close: () => {

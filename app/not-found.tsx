@@ -22,7 +22,7 @@ export default function NotFound() {
             <Activity className="h-8 w-8 text-white" />
           </div>
         </div>
-        <h1 className="text-7xl font-bold tracking-tight text-gradient">404</h1>
+        <h1 className="text-7xl font-bold tracking-tight text-primary">404</h1>
         <p className="mt-4 text-lg font-semibold">Page not found</p>
         <p className="mt-2 max-w-sm text-sm text-muted-foreground">
           The page you&apos;re looking for doesn&apos;t exist or has been moved.

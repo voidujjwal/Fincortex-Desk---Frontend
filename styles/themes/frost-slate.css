@@ -1,0 +1,81 @@
+/*
+ * Theme: Frost and slate
+ * Calm teal on cool slate. Every theme file defines the same token set,
+ * as HSL triplets (consumed as hsl(var(--token))), for light and dark.
+ * Gain and loss alias success and destructive so price moves stay
+ * semantic. Stage tokens are the always-dark landing showcase ground.
+ */
+[data-theme='frost-slate'] {
+  --background: 200 23% 97%; /* #f7f9fa */
+  --foreground: 199 29% 17%; /* #1f3038 */
+  --card: 0 0% 100%; /* #ffffff */
+  --card-foreground: 199 29% 17%; /* #1f3038 */
+  --popover: 0 0% 100%; /* #ffffff */
+  --popover-foreground: 199 29% 17%; /* #1f3038 */
+  --primary: 186 82% 28%; /* #0d7480 */
+  --primary-foreground: 0 0% 100%; /* #ffffff */
+  --secondary: 200 19% 94%; /* #ecf0f2 */
+  --secondary-foreground: 199 29% 17%; /* #1f3038 */
+  --muted: 200 19% 94%; /* #ecf0f2 */
+  --muted-foreground: 200 12% 40%; /* #5b6b73 */
+  --accent: 187 35% 90%; /* #dcecee */
+  --accent-foreground: 187 82% 22%; /* #0a5c66 */
+  --destructive: 3 61% 47%; /* #c2362f */
+  --destructive-foreground: 0 0% 100%; /* #ffffff */
+  --success: 160 75% 29%; /* #12805c */
+  --success-foreground: 0 0% 100%; /* #ffffff */
+  --warning: 36 71% 42%; /* #b7791f */
+  --warning-foreground: 0 0% 100%; /* #ffffff */
+  --border: 200 19% 87%; /* #d9e1e5 */
+  --input: 200 19% 87%; /* #d9e1e5 */
+  --ring: 186 82% 28%; /* #0d7480 */
+  --chart-1: 186 82% 28%; /* #0d7480 */
+  --chart-2: 213 56% 51%; /* #3a7bc8 */
+  --chart-3: 40 73% 44%; /* #c08a1e */
+  --chart-4: 200 12% 40%; /* #5b6b73 */
+  --chart-5: 13 48% 48%; /* #b5583f */
+  --brand: 186 82% 28%; /* #0d7480 */
+  --brand-soft: 186 60% 41%; /* #2a9aa6 */
+  --brand-deep: 186 81% 21%; /* #0a5961 */
+  --gain: var(--success);
+  --loss: var(--destructive);
+  --stage: 198 37% 7%; /* #0b1418 */
+  --stage-raised: 199 36% 10%; /* #111e24 */
+  --radius: 0.5rem;
+}
+
+/* .dark on a descendant (e.g. the always-dark landing page) also flips the tokens */
+[data-theme='frost-slate'].dark,
+[data-theme='frost-slate'] .dark {
+  --background: 198 32% 8%; /* #0e171b */
+  --foreground: 196 28% 92%; /* #e6eef1 */
+  --card: 203 33% 12%; /* #15222a */
+  --card-foreground: 196 28% 92%; /* #e6eef1 */
+  --popover: 203 33% 12%; /* #15222a */
+  --popover-foreground: 196 28% 92%; /* #e6eef1 */
+  --primary: 185 63% 46%; /* #2bb3bf */
+  --primary-foreground: 189 73% 9%; /* #062126 */
+  --secondary: 200 31% 15%; /* #1b2b33 */
+  --secondary-foreground: 196 28% 92%; /* #e6eef1 */
+  --muted: 200 31% 15%; /* #1b2b33 */
+  --muted-foreground: 197 14% 62%; /* #8fa3ab */
+  --accent: 190 38% 18%; /* #1d3a40 */
+  --accent-foreground: 184 59% 87%; /* #c9eef1 */
+  --destructive: 3 83% 65%; /* #f0625a */
+  --destructive-foreground: 4 68% 10%; /* #2a0a08 */
+  --success: 158 58% 48%; /* #34c38f */
+  --success-foreground: 161 80% 8%; /* #04241a */
+  --warning: 39 73% 55%; /* #e0a63a */
+  --warning-foreground: 36 85% 8%; /* #241703 */
+  --border: 200 27% 19%; /* #24363f */
+  --input: 200 27% 19%; /* #24363f */
+  --ring: 185 63% 46%; /* #2bb3bf */
+  --chart-1: 185 63% 46%; /* #2bb3bf */
+  --chart-2: 212 75% 67%; /* #6aa6ea */
+  --chart-3: 41 71% 58%; /* #e0b04a */
+  --chart-4: 198 16% 68%; /* #9fb2ba */
+  --chart-5: 15 66% 64%; /* #e08466 */
+  --brand: 185 63% 46%; /* #2bb3bf */
+  --brand-soft: 185 57% 60%; /* #5fcad3 */
+  --brand-deep: 185 71% 35%; /* #1a8f99 */
+}

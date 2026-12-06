@@ -56,11 +56,11 @@ export default function SignupPage() {
       if (error) throw error;
 
       if (data.user) {
+        // Plan and daily limit are set by the backend, never by the client.
         await supabase.from('profiles').upsert({
           id: data.user.id,
           full_name: values.full_name,
-          subscription: 'free',
-          daily_limit: 4,
+          email: data.user.email ?? '',
         });
         await supabase.from('user_settings').upsert({
           user_id: data.user.id,

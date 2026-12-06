@@ -201,29 +201,11 @@ export default function AnalysisPage() {
   }, [jobId]);
 
   async function handleSave() {
+    // The backend stores every completed analysis with the values the agents
+    // produced; the browser never overwrites them.
     if (isDemoMode()) {
       toast.success('Demo analysis saved (demo mode — no persistence)');
-      return;
     }
-    const supabase = getSupabase();
-    const riskLevelRaw = stream.verdict?.riskLevel || analysis?.risk_level;
-    await supabase.from('analyses').upsert({
-      id: jobId,
-      ticker: analysis?.ticker,
-      status: 'completed',
-      decision: stream.verdict?.decision || analysis?.decision,
-      confidence: stream.verdict?.confidence || analysis?.confidence,
-      risk_level:
-        typeof riskLevelRaw === 'string'
-          ? riskLevelRaw.toLowerCase()
-          : riskLevelRaw,
-      agent_outputs: stream.agents,
-      debate: stream.debate,
-      trader: stream.trader,
-      risk_manager: stream.riskManager,
-      verdict: stream.verdict,
-      completed_at: new Date().toISOString(),
-    });
   }
 
   function handleRetry() {

@@ -50,10 +50,10 @@ function buildMarkdown(v: VerdictOutput, ticker: string): string {
 
 ## Final Decision: ${v.decision}
 
-- **Confidence:** ${v.confidence}%
-- **Risk Level:** ${v.riskLevel}
-- **Bull Score:** ${v.bullScore}
-- **Bear Score:** ${v.bearScore}
+- **Confidence:** ${v.confidence != null ? `${v.confidence}%` : 'Not stated'}
+- **Risk Level:** ${v.riskLevel ?? 'Not rated'}
+- **Bull conviction:** ${v.bullScore != null ? `${v.bullScore}%` : 'Not stated'}
+- **Bear conviction:** ${v.bearScore != null ? `${v.bearScore}%` : 'Not stated'}
 
 ### Summary
 ${v.summary}
@@ -152,7 +152,7 @@ export function VerdictCard({
     if (!verdict) return;
     const md = markdownSource();
     const html = `<html><head><title>${ticker} Verdict</title>
-    <style>body{font-family:system-ui;max-width:680px;margin:40px auto;padding:0 20px;color:#0f172a}h1{color:#0284c7}code{background:#f1f5f9;padding:2px 6px;border-radius:4px}</style>
+    <style>body{font-family:system-ui;max-width:680px;margin:40px auto;padding:0 20px;color:#1f3038}h1{color:#0d7480}code{background:#ecf0f2;padding:2px 6px;border-radius:4px}</style>
     </head><body><pre style="white-space:pre-wrap;font-family:inherit">${md.replace(/</g, '&lt;')}</pre></body></html>`;
     const w = window.open('', '_blank');
     if (w) {
@@ -164,7 +164,11 @@ export function VerdictCard({
 
   async function handleShare() {
     if (!verdict) return;
-    const text = `${ticker}: ${verdict.decision} (${verdict.confidence}% confidence, ${verdict.riskLevel} risk) via FinCortex Desk`;
+    const details = [
+      verdict.confidence != null ? `${verdict.confidence}% confidence` : null,
+      verdict.riskLevel ? `${verdict.riskLevel} risk` : null,
+    ].filter(Boolean);
+    const text = `${ticker}: ${verdict.decision}${details.length ? ` (${details.join(', ')})` : ''} via FinCortex Desk`;
     try {
       if (navigator.share) {
         await navigator.share({ title: `${ticker} Verdict`, text });
@@ -256,7 +260,9 @@ export function VerdictCard({
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
                   <span className="text-muted-foreground">
                     Confidence{' '}
-                    <span className="font-semibold text-foreground">{verdict.confidence}%</span>
+                    <span className="font-semibold text-foreground">
+                      {verdict.confidence != null ? `${verdict.confidence}%` : 'not stated'}
+                    </span>
                   </span>
                   {riskLevel && RiskIcon && (
                     <span
