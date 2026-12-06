@@ -215,7 +215,7 @@ export function WatchlistPanel({
                             href={`https://www.tradingview.com/symbols/NSE-${stock.ticker.toUpperCase()}/`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-1 text-[11px] font-medium text-[#2962ff] hover:underline"
+                            className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
                           >
                             <ExternalLink className="h-3 w-3" /> View on TradingView
                           </a>

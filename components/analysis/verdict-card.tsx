@@ -152,7 +152,7 @@ export function VerdictCard({
     if (!verdict) return;
     const md = markdownSource();
     const html = `<html><head><title>${ticker} Verdict</title>
-    <style>body{font-family:system-ui;max-width:680px;margin:40px auto;padding:0 20px;color:#0f172a}h1{color:#0284c7}code{background:#f1f5f9;padding:2px 6px;border-radius:4px}</style>
+    <style>body{font-family:system-ui;max-width:680px;margin:40px auto;padding:0 20px;color:#1f3038}h1{color:#0d7480}code{background:#ecf0f2;padding:2px 6px;border-radius:4px}</style>
     </head><body><pre style="white-space:pre-wrap;font-family:inherit">${md.replace(/</g, '&lt;')}</pre></body></html>`;
     const w = window.open('', '_blank');
     if (w) {

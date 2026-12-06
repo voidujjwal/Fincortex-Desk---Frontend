@@ -70,7 +70,7 @@ export function PillButton({
   const cls = cn(
     'group inline-flex items-center gap-3 rounded-full px-7 py-3 text-sm font-medium transition-colors duration-300 sm:px-8 sm:py-3.5',
     primary
-      ? 'bg-white text-black hover:bg-[#ff640d] hover:text-white'
+      ? 'bg-white text-black hover:bg-brand hover:text-white'
       : 'border border-white/15 text-white hover:border-white/40',
     className
   );
@@ -118,7 +118,7 @@ export function LinkButton({
     <Link
       href={href}
       className={cn(
-        'group inline-flex items-center gap-2 text-sm font-medium text-[#ff8c45] transition-colors hover:text-white',
+        'group inline-flex items-center gap-2 text-sm font-medium text-brand-soft transition-colors hover:text-white',
         className
       )}
     >
@@ -164,7 +164,7 @@ export function Badge({
       onMouseLeave={() => setHover(false)}
     >
       <Roll text={text} active={hover} />
-      <span className="grid h-7 w-7 place-items-center rounded-full bg-black/5 transition-colors duration-300 group-hover:bg-[#ff640d]">
+      <span className="grid h-7 w-7 place-items-center rounded-full bg-black/5 transition-colors duration-300 group-hover:bg-brand">
         <motion.span
           animate={{ rotate: hover ? 0 : -45 }}
           transition={{ duration: 0.45, ease: EASE }}
@@ -209,7 +209,7 @@ export function NavRoll({
       </motion.span>
       <motion.span
         aria-hidden
-        className="absolute left-0 block text-[#ff640d]"
+        className="absolute left-0 block text-brand"
         animate={{ y: hover ? '0%' : '110%' }}
         transition={{ duration: 0.4, ease: EASE }}
       >
