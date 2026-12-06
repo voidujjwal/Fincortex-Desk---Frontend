@@ -103,13 +103,15 @@ function Spark({ points, index }: { points: SeriesPoint[]; index: number }) {
 
 export function MarketConsoleSkeleton() {
   return (
+    // Same frame as the loaded console (ticker strip on top on mobile, a
+    // side column from md up, same height) so the cross-fade has no jump.
     <div
-      className="grid h-[440px] grid-cols-1 overflow-hidden rounded-xl border border-border bg-card md:grid-cols-[240px_1fr]"
+      className="grid h-[580px] grid-cols-1 grid-rows-[auto_1fr] overflow-hidden rounded-xl border border-border bg-card sm:h-[564px] md:h-[489px] md:grid-cols-[240px_1fr] md:grid-rows-1"
       aria-busy
     >
-      <div className="hidden space-y-2 border-r border-border p-3 md:block">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="h-12 animate-pulse rounded-md bg-muted" />
+      <div className="flex gap-1 overflow-hidden border-b border-border p-2 md:flex-col md:gap-2 md:border-b-0 md:border-r md:p-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="h-12 min-w-[168px] shrink-0 animate-pulse rounded-md bg-muted md:min-w-0" />
         ))}
       </div>
       <div className="p-6">

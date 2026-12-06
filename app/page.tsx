@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTheme } from 'next-themes';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -268,6 +268,7 @@ function Hero({
 }) {
   const { data, isLoading, isError } = landing;
   const reduce = useReducedMotion();
+  const consoleState = isLoading ? 'loading' : isError || !data ? 'offline' : 'ready';
   const enter = (i: number) =>
     reduce
       ? {}
@@ -312,13 +313,26 @@ function Hero({
         </div>
 
         <motion.div {...enter(8)} id="console" className="mt-14 scroll-mt-24 lg:mt-20">
-          {isLoading ? (
-            <MarketConsoleSkeleton />
-          ) : isError || !data ? (
-            <MarketConsoleOffline />
-          ) : (
-            <MarketConsole data={data} selected={ticker} onSelect={onTicker} />
-          )}
+          {/* Cross-fade from the skeleton so the loaded console doesn't land in one frame. */}
+          <div className="relative">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.div
+                key={consoleState}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduce ? 0.12 : 0.2, ease: [0.23, 1, 0.32, 1] }}
+              >
+                {consoleState === 'loading' ? (
+                  <MarketConsoleSkeleton />
+                ) : consoleState === 'offline' || !data ? (
+                  <MarketConsoleOffline />
+                ) : (
+                  <MarketConsole data={data} selected={ticker} onSelect={onTicker} />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
           {data && (
             <p className="mt-3 text-xs text-muted-foreground">
               Daily closes from Yahoo Finance. Calls are pinned on the day the desk made them.
@@ -566,10 +580,56 @@ export default function LandingPage() {
     if (!ticker && landing.data?.quotes.length) setTicker(landing.data.showcase?.ticker ?? landing.data.quotes[0].ticker);
   }, [landing.data, ticker]);
 
+  // Opening a ticker from the ledger scrolls up to the console first and
+  // only then switches it, so the pill slide and the line draw happen in
+  // view instead of finishing off-screen during the scroll.
+  const pendingOpen = useRef<(() => void) | null>(null);
+  useEffect(() => () => pendingOpen.current?.(), []);
+
   const openTicker = useCallback(
     (t: string) => {
-      setTicker(t);
-      document.getElementById('console')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      pendingOpen.current?.();
+      const el = document.getElementById('console');
+      if (!el || reduce) {
+        setTicker(t);
+        el?.scrollIntoView({ behavior: 'auto', block: 'start' });
+        return;
+      }
+
+      const top = el.getBoundingClientRect().top;
+      if (top > -40 && top < window.innerHeight * 0.25) {
+        setTicker(t); // already in view: switch now
+        return;
+      }
+
+      // Done on scrollend, or (browsers without it, and as a backstop) once
+      // the scroll position has held still for a few frames. Long jumps from
+      // the ledger take well over a second, so no fixed delay fits.
+      let raf = 0;
+      let lastY = window.scrollY;
+      let still = 0;
+      const started = performance.now();
+      const finish = () => {
+        cancel();
+        setTicker(t);
+      };
+      const cancel = () => {
+        cancelAnimationFrame(raf);
+        window.removeEventListener('scrollend', finish);
+        pendingOpen.current = null;
+      };
+      const check = () => {
+        const y = window.scrollY;
+        still = Math.abs(y - lastY) < 1 ? still + 1 : 0;
+        lastY = y;
+        const elapsed = performance.now() - started;
+        if ((still >= 6 && elapsed > 150) || elapsed > 2500) finish();
+        else raf = requestAnimationFrame(check);
+      };
+      pendingOpen.current = cancel;
+      window.addEventListener('scrollend', finish, { once: true });
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      raf = requestAnimationFrame(check);
     },
     [reduce]
   );
