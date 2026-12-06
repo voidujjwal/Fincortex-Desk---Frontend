@@ -9,11 +9,11 @@ import { cn } from '@/lib/utils';
 import { useLandingData, formatRuntime, type LandingPayload } from '@/lib/landing-data';
 import { MarketConsole, MarketConsoleOffline, MarketConsoleSkeleton } from '@/components/landing/live/market-console';
 import { StatsBand } from '@/components/landing/live/stats-band';
-import { RunStory } from '@/components/landing/live/run-story';
+import { RunReplay } from '@/components/landing/live/run-replay';
 import { SignalDesk } from '@/components/landing/live/signal-desk';
 import { VerdictLedger } from '@/components/landing/live/verdict-ledger';
 import { AosInit } from '@/components/landing/live/aos-init';
-import { DeskMap } from '@/components/landing/live/desk-map';
+import { DeskFlow } from '@/components/landing/live/desk-flow';
 import { RecordMethod } from '@/components/landing/live/record-method';
 import { DepthPlans } from '@/components/landing/live/depth-plans';
 
@@ -367,16 +367,17 @@ function Stats({ landing }: { landing: Landing }) {
   );
 }
 
-function Team() {
+function Team({ landing }: { landing: Landing }) {
+  const run = landing.data?.showcase;
   return (
     <section id="team" className="scroll-mt-16 border-t border-border px-6 py-24 lg:py-32">
       <div className="mx-auto max-w-[1200px]">
         <SectionHead
           title="Twelve roles, five stages, one call"
-          body="Every run moves through the same desk: analysts gather, researchers argue, a trader plans, a risk team pushes back and a portfolio manager decides."
+          body="You pick a stock. Twelve AI agents then work it like a research desk: four analysts gather the facts, a bull and a bear argue, a trader writes the plan, a risk team pushes back and a portfolio manager makes the call."
         />
         <div className="mt-14">
-          <DeskMap />
+          <DeskFlow call={run ? { ticker: run.ticker, decision: run.decision, stance: run.stance } : null} />
         </div>
       </div>
     </section>
@@ -423,11 +424,15 @@ function Run({ landing }: { landing: Landing }) {
       <div className="mx-auto max-w-[1200px] px-6">
         <SectionHead
           title={`Inside the ${run.ticker} run, stage by stage`}
-          body={`The real output of the latest complete run, finished in ${formatRuntime(run.runtime_s)}. Scroll to move through it, or pick a stage.`}
+          body={
+            run.runtime_s
+              ? `The desk's real conversation from the latest complete run, replayed in order. It took ${formatRuntime(run.runtime_s)} end to end.`
+              : "The desk's real conversation from the latest complete run, replayed in order."
+          }
         />
-      </div>
-      <div className="mt-14 lg:mt-4">
-        <RunStory run={run} />
+        <div className="mt-14">
+          <RunReplay run={run} />
+        </div>
       </div>
     </section>
   );
@@ -641,7 +646,7 @@ export default function LandingPage() {
       <main>
         <Hero landing={landing} ticker={ticker} onTicker={setTicker} />
         <Stats landing={landing} />
-        <Team />
+        <Team landing={landing} />
         <Run landing={landing} />
         <Calls landing={landing} onOpen={openTicker} />
         <Method />

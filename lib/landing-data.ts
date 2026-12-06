@@ -58,6 +58,12 @@ export interface Showcase {
   bear: DebateSide;
   winner: string | null;
   trader: { reasoning: string; risk_reward: string | null; horizon: string | null };
+  /** The research manager's ruling on the debate. Absent from older payloads. */
+  judge?: { excerpt: string } | null;
+  /** The portfolio manager's final reasoning. Absent from older payloads. */
+  portfolio_manager?: { excerpt: string } | null;
+  /** Seconds per step, keyed technical, social, news, fundamental, bull, bear, judge, trader, risk, portfolio_manager. Older runs have none. */
+  timings?: Record<string, number> | null;
 }
 
 export interface Quote {
