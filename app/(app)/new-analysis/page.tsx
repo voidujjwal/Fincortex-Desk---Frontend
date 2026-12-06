@@ -234,27 +234,7 @@ export default function NewAnalysisPage() {
 
       const { job_id } = await api.createAnalysis(payload);
 
-      // store a local record in supabase for history
-      try {
-        const supabase = getSupabase();
-        const { data: authData } = await supabase.auth.getUser();
-        if (authData.user) {
-          await supabase.from('analyses').upsert(
-            {
-              id: job_id,
-              ticker: payload.ticker,
-              market: payload.market,
-              analysis_date: payload.analysis_date,
-              selected_models: merged,
-              status: 'running',
-            },
-            { onConflict: 'id', ignoreDuplicates: true }
-          );
-        }
-      } catch {
-        // local record optional
-      }
-
+      // The backend has already stored the analysis row; nothing to write here.
       toast.success('Analysis started. Streaming agents now…');
       router.push(`/analysis/${job_id}`);
     } catch (err) {
