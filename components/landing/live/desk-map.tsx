@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
 import {
   AnimatePresence,
   LayoutGroup,
@@ -173,13 +176,27 @@ const ORDER = STAGES.flatMap((s, si) =>
 const SPRING = { type: "spring", bounce: 0, duration: 0.4 } as const;
 const STEP_MS = 2600;
 
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const FIELDS = {
+  show: { transition: { staggerChildren: 0.06, delayChildren: 0.04 } },
+};
+const FIELD = {
+  hidden: { opacity: 0, y: 8 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] },
+  },
+};
+
 function Connector({ lit, flowing }: { lit: boolean; flowing: boolean }) {
   return (
     <div
       aria-hidden
       className="relative hidden w-8 shrink-0 self-center lg:block xl:w-12"
     >
-      <div className="h-px w-full bg-border" />
+      <div data-conn-base className="h-px w-full origin-left bg-border" />
       <motion.div
         className="absolute inset-y-0 left-0 h-px w-full origin-left bg-brand"
         initial={false}
@@ -229,30 +246,39 @@ function Detail({
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
           className="grid grid-cols-1 gap-6 p-6 md:grid-cols-[0.8fr_1fr_1fr_0.9fr] md:gap-8"
         >
-          <div>
-            <p className="text-xs text-muted-foreground">{active.stageName}</p>
-            <p className="mt-1 text-lg font-medium text-foreground">
-              {active.name}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Reads</p>
-            <p className="mt-1 text-sm leading-relaxed text-foreground/90">
-              {active.reads}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Hands on</p>
-            <p className="mt-1 text-sm leading-relaxed text-foreground/90">
-              {active.hands}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Runs on</p>
-            <p className="mt-1 text-sm leading-relaxed text-foreground/90">
-              {active.model}
-            </p>
-          </div>
+          <motion.div
+            className="contents"
+            initial={reduce ? false : "hidden"}
+            animate="show"
+            variants={FIELDS}
+          >
+            <motion.div variants={FIELD}>
+              <p className="text-xs text-muted-foreground">
+                {active.stageName}
+              </p>
+              <p className="mt-1 text-lg font-medium text-foreground">
+                {active.name}
+              </p>
+            </motion.div>
+            <motion.div variants={FIELD}>
+              <p className="text-xs text-muted-foreground">Reads</p>
+              <p className="mt-1 text-sm leading-relaxed text-foreground/90">
+                {active.reads}
+              </p>
+            </motion.div>
+            <motion.div variants={FIELD}>
+              <p className="text-xs text-muted-foreground">Hands on</p>
+              <p className="mt-1 text-sm leading-relaxed text-foreground/90">
+                {active.hands}
+              </p>
+            </motion.div>
+            <motion.div variants={FIELD}>
+              <p className="text-xs text-muted-foreground">Runs on</p>
+              <p className="mt-1 text-sm leading-relaxed text-foreground/90">
+                {active.model}
+              </p>
+            </motion.div>
+          </motion.div>
         </motion.div>
       </AnimatePresence>
       <div className="h-0.5 bg-muted">
@@ -276,7 +302,110 @@ function Detail({
  */
 export function DeskMap() {
   const ref = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.35 });
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      // Phones: a rail fills as you scroll, each stage lights as you reach it,
+      // and roles slide in as they arrive.
+      mm.add(
+        "(max-width: 1023px) and (prefers-reduced-motion: no-preference)",
+        () => {
+          gsap.fromTo(
+            "[data-rail-fill]",
+            { scaleY: 0 },
+            {
+              scaleY: 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: listRef.current,
+                start: "top 65%",
+                end: "bottom 65%",
+                scrub: 0.4,
+              },
+            },
+          );
+          gsap.utils.toArray<HTMLElement>("[data-stage]").forEach((stage) => {
+            const dot = stage.querySelector("[data-stage-dot]");
+            if (!dot) return;
+            // Stays lit once reached; dims only when scrolling back above it.
+            ScrollTrigger.create({
+              trigger: stage,
+              start: "top 65%",
+              onEnter: () => dot.classList.add("is-lit"),
+              onLeaveBack: () => dot.classList.remove("is-lit"),
+            });
+          });
+          gsap.set("[data-role]", { opacity: 0, x: -16 });
+          ScrollTrigger.batch("[data-role]", {
+            start: "top 92%",
+            once: true,
+            onEnter: (batch) =>
+              gsap.to(batch, {
+                opacity: 1,
+                x: 0,
+                stagger: 0.07,
+                duration: 0.5,
+                ease: "power3.out",
+                clearProps: "transform",
+              }),
+          });
+        },
+      );
+      // Wide screens: the stages and connectors build left to right once.
+      mm.add(
+        "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
+        () => {
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: listRef.current,
+              start: "top 75%",
+              once: true,
+            },
+            defaults: { ease: "power3.out" },
+          });
+          tl.from("[data-stage]", {
+            opacity: 0,
+            y: 24,
+            duration: 0.6,
+            stagger: 0.12,
+          })
+            .from(
+              "[data-conn-base]",
+              { scaleX: 0, duration: 0.4, stagger: 0.12 },
+              0.25,
+            )
+            .from(
+              "[data-role]",
+              {
+                opacity: 0,
+                y: 10,
+                duration: 0.4,
+                stagger: 0.03,
+                clearProps: "transform",
+              },
+              0.15,
+            );
+        },
+      );
+      // Live data above this section loads after first paint and moves it;
+      // re-measure the triggers once the page height settles.
+      let t: ReturnType<typeof setTimeout> | undefined;
+      const ro = new ResizeObserver(() => {
+        clearTimeout(t);
+        t = setTimeout(() => ScrollTrigger.refresh(), 150);
+      });
+      ro.observe(document.body);
+      return () => {
+        clearTimeout(t);
+        ro.disconnect();
+        mm.revert();
+      };
+    },
+    { scope: ref },
+  );
   const reduce = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [pinned, setPinned] = useState(false);
@@ -302,7 +431,16 @@ export function DeskMap() {
   return (
     <div ref={ref}>
       <LayoutGroup id="desk-map">
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-stretch lg:gap-0">
+        <div
+          ref={listRef}
+          className="relative flex flex-col gap-8 max-lg:pl-8 lg:flex-row lg:items-stretch lg:gap-0"
+        >
+          <div
+            aria-hidden
+            className="absolute bottom-2 left-[9px] top-2 w-px bg-border lg:hidden"
+          >
+            <div data-rail-fill className="h-full w-full origin-top bg-brand" />
+          </div>
           {STAGES.map((stage, si) => (
             <div key={stage.name} className="contents">
               {si > 0 && (
@@ -311,7 +449,12 @@ export function DeskMap() {
                   flowing={active.stage === si && !reduce}
                 />
               )}
-              <div className="min-w-0 flex-1">
+              <div data-stage className="relative min-w-0 flex-1">
+                <span
+                  data-stage-dot
+                  aria-hidden
+                  className="absolute -left-[28px] top-[5px] h-2.5 w-2.5 rounded-full border border-border bg-background transition-[background-color,border-color,box-shadow] duration-300 lg:hidden [&.is-lit]:border-brand [&.is-lit]:bg-brand [&.is-lit]:shadow-[0_0_0_4px_hsl(var(--brand)/0.2)]"
+                />
                 <p
                   className={cn(
                     "mb-3 text-sm transition-colors duration-300",
@@ -331,6 +474,7 @@ export function DeskMap() {
                     return (
                       <button
                         key={role.id}
+                        data-role
                         type="button"
                         onClick={() => pick(role.id)}
                         aria-pressed={on}
@@ -358,7 +502,20 @@ export function DeskMap() {
                                 : "bg-muted text-muted-foreground",
                           )}
                         >
-                          <Icon className="h-3.5 w-3.5" />
+                          <motion.span
+                            className="grid place-items-center"
+                            animate={
+                              on && !reduce
+                                ? { scale: [1, 1.3, 1], rotate: [0, -10, 0] }
+                                : { scale: 1, rotate: 0 }
+                            }
+                            transition={{
+                              duration: 0.45,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                          >
+                            <Icon className="h-3.5 w-3.5" />
+                          </motion.span>
                         </span>
                         <span className="relative text-[13px] font-medium leading-snug text-foreground lg:truncate">
                           {role.name}
@@ -367,16 +524,31 @@ export function DeskMap() {
                     );
                   })}
                 </div>
-                {active.stage === si && (
-                  <div className="lg:hidden">
-                    <Detail
-                      active={active}
-                      reduce={!!reduce}
-                      showBar={false}
-                      index={index}
-                    />
-                  </div>
-                )}
+                <AnimatePresence
+                  initial={false}
+                  onExitComplete={() => ScrollTrigger.refresh()}
+                >
+                  {active.stage === si && (
+                    <motion.div
+                      key="inline-detail"
+                      className="overflow-hidden lg:hidden"
+                      initial={
+                        reduce ? { opacity: 0 } : { height: 0, opacity: 0 }
+                      }
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                      transition={{ type: "spring", bounce: 0, duration: 0.45 }}
+                      onAnimationComplete={() => ScrollTrigger.refresh()}
+                    >
+                      <Detail
+                        active={active}
+                        reduce={!!reduce}
+                        showBar={false}
+                        index={index}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </div>
           ))}
