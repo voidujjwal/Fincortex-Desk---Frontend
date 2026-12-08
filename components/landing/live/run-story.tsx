@@ -98,8 +98,14 @@ export function RunStory({ run }: { run: Showcase }) {
     window.scrollTo({ top: st.start + ((st.end - st.start) * i) / (n - 1), behavior: 'smooth' });
   };
 
-  const bull = run.bull.confidence ?? 0;
-  const bear = run.bear.confidence ?? 0;
+  // Values an agent did not state stay null and are left out, never shown as 0.
+  const bull = run.bull.confidence;
+  const bear = run.bear.confidence;
+  const facts = [
+    { label: 'Risk to reward', value: run.trader.risk_reward },
+    { label: 'Horizon', value: run.trader.horizon },
+    { label: 'Risk rating', value: run.risk_level ? decisionLabel(run.risk_level) : null },
+  ].filter((d): d is { label: string; value: string } => !!d.value);
 
   const panels = [
     // 1 — analysts
@@ -142,24 +148,28 @@ export function RunStory({ run }: { run: Showcase }) {
             <p className={cn('text-lg font-medium', tone === 'gain' ? 'text-gain' : 'text-loss')}>
               {side} case
             </p>
-            <p className="text-sm text-foreground/90">{conf}% conviction</p>
+            {conf != null && <p className="text-sm text-foreground/90">{Math.round(conf)}% conviction</p>}
           </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-            <span
-              data-meter
-              className={cn('block h-full rounded-full', tone === 'gain' ? 'bg-gain' : 'bg-loss')}
-              style={{ width: `${conf}%` }}
-            />
-          </div>
-          <ul className="mt-4 space-y-2">
-            {data.arguments.map((arg) => (
-              <li key={arg} className="flex gap-2 text-sm text-foreground/90">
-                <span className={cn('mt-2 h-1 w-1 shrink-0 rounded-full', tone === 'gain' ? 'bg-gain' : 'bg-loss')} />
-                {arg}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 border-t border-border pt-4 text-[13px] leading-relaxed text-muted-foreground">
+          {conf != null && (
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+              <span
+                data-meter
+                className={cn('block h-full rounded-full', tone === 'gain' ? 'bg-gain' : 'bg-loss')}
+                style={{ width: `${conf}%` }}
+              />
+            </div>
+          )}
+          {data.arguments.length > 0 && (
+            <ul className="mt-4 space-y-2">
+              {data.arguments.map((arg) => (
+                <li key={arg} className="flex gap-2 text-sm text-foreground/90">
+                  <span className={cn('mt-2 h-1 w-1 shrink-0 rounded-full', tone === 'gain' ? 'bg-gain' : 'bg-loss')} />
+                  {arg}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className={cn('text-[13px] leading-relaxed text-muted-foreground', (conf != null || data.arguments.length > 0) && 'mt-4 border-t border-border pt-4', conf == null && data.arguments.length === 0 && 'mt-3')}>
             {data.excerpt}
           </p>
         </article>
@@ -176,23 +186,21 @@ export function RunStory({ run }: { run: Showcase }) {
     </div>,
 
     // 3 — trader + risk
-    <div key="t" className="grid grid-cols-1 gap-4 md:grid-cols-[1.4fr_1fr]">
+    <div key="t" className={cn('grid grid-cols-1 gap-4', facts.length > 0 && 'md:grid-cols-[1.4fr_1fr]')}>
       <article className="rounded-xl border border-border bg-card p-6">
         <p className="text-sm font-medium text-foreground">Trader&apos;s reasoning</p>
         <p className="mt-3 text-[15px] leading-[1.75] text-foreground/90">{run.trader.reasoning}</p>
       </article>
-      <dl className="grid content-start gap-3">
-        {[
-          { label: 'Risk to reward', value: run.trader.risk_reward ?? '—' },
-          { label: 'Horizon', value: run.trader.horizon ?? '—' },
-          { label: 'Risk rating', value: run.risk_level ? decisionLabel(run.risk_level) : '—' },
-        ].map((d) => (
-          <div key={d.label} className="rounded-xl border border-border bg-card px-5 py-4">
-            <dt className="text-xs text-muted-foreground/70">{d.label}</dt>
-            <dd className="mt-1 text-xl text-foreground">{d.value}</dd>
-          </div>
-        ))}
-      </dl>
+      {facts.length > 0 && (
+        <dl className="grid content-start gap-3">
+          {facts.map((d) => (
+            <div key={d.label} className="rounded-xl border border-border bg-card px-5 py-4">
+              <dt className="text-xs text-muted-foreground/70">{d.label}</dt>
+              <dd className="mt-1 text-xl text-foreground">{d.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </div>,
 
     // 4 — verdict
@@ -201,7 +209,9 @@ export function RunStory({ run }: { run: Showcase }) {
         <p className={cn('text-5xl font-medium tracking-tight md:text-6xl', STANCE_TEXT[run.stance])}>
           {decisionLabel(run.decision)}
         </p>
-        <p className="mt-1 text-sm text-foreground/90">{run.confidence ?? '—'}% confidence</p>
+        {run.confidence != null && (
+          <p className="mt-1 text-sm text-foreground/90">{Math.round(run.confidence)}% confidence</p>
+        )}
       </div>
       <div className="space-y-2 text-sm text-muted-foreground">
         <p>

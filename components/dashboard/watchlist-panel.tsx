@@ -30,7 +30,7 @@ import type { Decision } from '@/lib/types';
 
 export interface WatchDecision {
   decision: Decision;
-  confidence: number;
+  confidence: number | null;
   id: string;
 }
 
