@@ -55,15 +55,17 @@ const schema = z.object({
   ticker: z
     .string()
     .min(1, 'Ticker is required')
-    .max(10, 'Max 10 characters')
-    .regex(/^[A-Za-z0-9.\-]+$/, 'Letters, numbers, dot, hyphen only'),
+    .max(15, 'Max 15 characters')
+    // Same rule as the API: Yahoo Finance symbols such as AAPL, BRK.B,
+    // INFY.NS, BTC-USD, EURUSD=X and ^GSPC.
+    .regex(/^[A-Za-z0-9^][A-Za-z0-9.\-=^]*$/, 'Use a ticker like AAPL, BRK.B, INFY.NS or BTC-USD'),
   analysis_date: z.string().min(1, 'Date is required'),
   investment_horizon: z.string().min(1, 'Select a horizon'),
   market: z.string().min(1, 'Select a market'),
   research_depth: z.string().default('shallow'),
   quick_think_llm: z.string().optional(),
   deep_think_llm: z.string().optional(),
-  notes: z.string().optional(),
+  notes: z.string().max(1000, 'Keep notes under 1,000 characters').optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -83,7 +85,7 @@ const DEPTH_OPTIONS = [
 
 const PRO_DEPTH_VALUES = ['medium', 'deep'];
 
-const FREE_MODEL_ID = 'nvidia/nemotron-3-nano-30b-a3b';
+const FREE_MODEL_ID = 'nvidia/nemotron-3-ultra-550b-a55b';
 
 function SparklesIcon({ className }: { className?: string }) {
   return (
@@ -244,7 +246,8 @@ export default function NewAnalysisPage() {
           'Daily research quota reached — you have used all 4 free analyses today. Try again tomorrow.'
         );
       } else {
-        toast.error(err instanceof Error ? err.message : 'Failed to start analysis');
+        const detail = (err as Error & { detail?: string }).detail;
+        toast.error(detail || (err instanceof Error ? err.message : 'Failed to start analysis'));
       }
       setRunning(false);
     }
@@ -270,14 +273,9 @@ export default function NewAnalysisPage() {
     { id: 'grok-4-fast-non-reasoning', label: 'Grok 4 Fast (Non-Reasoning) - Speed optimized', provider: 'xAI' },
     { id: 'grok-4-1-fast-reasoning', label: 'Grok 4.1 Fast (Reasoning) - High-performance, 2M ctx', provider: 'xAI' },
     // NVIDIA
-    { id: 'nvidia/nemotron-3-super-120b-a12b', label: 'NVIDIA Nemotron 3 Super 120B (free)', provider: 'NVIDIA' },
-    { id: 'nvidia/nemotron-3-nano-30b-a3b', label: 'NVIDIA Nemotron 3 Nano 30B (free)', provider: 'NVIDIA' },
     { id: 'nvidia/nemotron-3-ultra-550b-a55b', label: 'NVIDIA Nemotron 3 Ultra (free)', provider: 'NVIDIA' },
-    { id: 'nvidia/llama-3.1-nemotron-70b-instruct', label: 'NVIDIA Llama 3.1 Nemotron 70B (free)', provider: 'NVIDIA' },
-    { id: 'meta/llama-3.3-70b-instruct', label: 'Meta Llama 3.3 70B (NVIDIA, free)', provider: 'NVIDIA' },
     // OpenRouter
     { id: 'z-ai/glm-4.5-air', label: 'Z.AI GLM 4.5 Air (free)', provider: 'OpenRouter' },
-    { id: 'poolside/laguna-s-2.1:free', label: 'Laguna S 2.1 (free)', provider: 'OpenRouter' },
     // Ollama (local)
     { id: 'qwen3:latest', label: 'Qwen3:latest (8B, local)', provider: 'Ollama' },
     { id: 'gpt-oss:latest', label: 'GPT-OSS:latest (20B, local)', provider: 'Ollama' },
