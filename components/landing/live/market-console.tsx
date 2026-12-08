@@ -122,17 +122,35 @@ export function MarketConsoleSkeleton() {
   );
 }
 
-export function MarketConsoleOffline() {
+export function MarketConsoleOffline({
+  onRetry,
+  retrying = false,
+}: {
+  onRetry?: () => void;
+  retrying?: boolean;
+}) {
+  const dev = process.env.NODE_ENV === "development";
   return (
     <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center">
       <WifiOff className="h-5 w-5 text-muted-foreground" />
       <p className="text-base font-medium text-foreground">
-        Live market data is offline
+        Live market data didn&rsquo;t load
       </p>
       <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
-        Prices and research runs load from the research backend. Start it on
-        port 8000, then refresh this page.
+        {dev
+          ? "Prices and research runs load from the research backend. Start it on port 8000, or set NEXT_PUBLIC_API_ENDPOINT, then try again."
+          : "Prices and the desk\u2019s latest calls couldn\u2019t be reached just now. Try again in a moment."}
       </p>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          disabled={retrying}
+          className="mt-2 rounded-md border border-border px-3 py-1.5 text-sm text-foreground outline-none transition-[background-color,transform] duration-150 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] disabled:opacity-60"
+        >
+          {retrying ? "Trying again\u2026" : "Try again"}
+        </button>
+      )}
     </div>
   );
 }

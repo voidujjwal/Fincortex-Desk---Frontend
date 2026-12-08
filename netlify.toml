@@ -2,5 +2,10 @@
 command = "npx next build"
 publish = ".next"
 
+[build.environment]
+# Public address of the research backend (Caddy on the Oracle instance).
+# Inlined into the client bundle at build time.
+NEXT_PUBLIC_API_ENDPOINT = "https://129.225.107.115.sslip.io"
+
 [[plugins]]
 package = "@netlify/plugin-nextjs"

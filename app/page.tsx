@@ -64,6 +64,8 @@ type Landing = {
   data?: LandingPayload;
   isLoading: boolean;
   isError: boolean;
+  isFetching: boolean;
+  refetch: () => unknown;
   dataUpdatedAt: number;
 };
 
@@ -266,7 +268,7 @@ function Hero({
   ticker: string | null;
   onTicker: (t: string) => void;
 }) {
-  const { data, isLoading, isError } = landing;
+  const { data, isLoading, isError, isFetching, refetch } = landing;
   const reduce = useReducedMotion();
   const consoleState = isLoading ? 'loading' : isError || !data ? 'offline' : 'ready';
   const enter = (i: number) =>
@@ -326,7 +328,7 @@ function Hero({
                 {consoleState === 'loading' ? (
                   <MarketConsoleSkeleton />
                 ) : consoleState === 'offline' || !data ? (
-                  <MarketConsoleOffline />
+                  <MarketConsoleOffline retrying={isFetching} onRetry={() => refetch()} />
                 ) : (
                   <MarketConsole data={data} selected={ticker} onSelect={onTicker} />
                 )}
