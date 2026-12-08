@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTheme } from 'next-themes';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -9,19 +9,23 @@ import { cn } from '@/lib/utils';
 import { useLandingData, formatRuntime, type LandingPayload } from '@/lib/landing-data';
 import { MarketConsole, MarketConsoleOffline, MarketConsoleSkeleton } from '@/components/landing/live/market-console';
 import { StatsBand } from '@/components/landing/live/stats-band';
-import { RunStory } from '@/components/landing/live/run-story';
+import { RunReplay } from '@/components/landing/live/run-replay';
 import { SignalDesk } from '@/components/landing/live/signal-desk';
 import { VerdictLedger } from '@/components/landing/live/verdict-ledger';
 import { AosInit } from '@/components/landing/live/aos-init';
+import { DeskFlow } from '@/components/landing/live/desk-flow';
+import { RecordMethod } from '@/components/landing/live/record-method';
+import { DepthPlans } from '@/components/landing/live/depth-plans';
 
 /* ------------------------------------------------------------------ */
 /*  Content                                                            */
 /* ------------------------------------------------------------------ */
 
 const NAV_LINKS = [
+  { href: '#team', label: 'The desk' },
   { href: '#run', label: 'How a run works' },
   { href: '#calls', label: 'Calls' },
-  { href: '#sources', label: 'Sources' },
+  { href: '#plans', label: 'Plans' },
   { href: '#faq', label: 'FAQ' },
 ];
 
@@ -40,7 +44,11 @@ const FAQS = [
   },
   {
     q: 'Which AI models can I use?',
-    a: 'You can choose a model per agent from OpenAI, Anthropic, Google, xAI, NVIDIA and OpenRouter, or run open models locally through Ollama.',
+    a: 'You can choose a model per agent from OpenAI, Anthropic, Google, xAI, NVIDIA and OpenRouter, or run open models locally through Ollama. Each agent really runs on the model you pick, even when one run mixes providers, and the report shows which model each agent used.',
+  },
+  {
+    q: 'What if an agent doesn’t give a number?',
+    a: 'Then the report says it wasn’t stated. Confidence, conviction, risk/reward and horizon are read only from lines the agents write. The desk never fills a gap with a default value.',
   },
   {
     q: 'Is a call investment advice?',
@@ -49,6 +57,8 @@ const FAQS = [
 ];
 
 const SPRING = { type: 'spring', bounce: 0, duration: 0.35 } as const;
+
+const HEADLINE = 'A dozen AI agents argue over a stock before one makes the call';
 
 type Landing = {
   data?: LandingPayload;
@@ -258,6 +268,7 @@ function Hero({
 }) {
   const { data, isLoading, isError } = landing;
   const reduce = useReducedMotion();
+  const consoleState = isLoading ? 'loading' : isError || !data ? 'offline' : 'ready';
   const enter = (i: number) =>
     reduce
       ? {}
@@ -271,13 +282,22 @@ function Hero({
     <section id="top" className="scroll-mt-24 px-6 pb-20 pt-32 lg:pb-28 lg:pt-40">
       <div className="mx-auto max-w-[1200px]">
         <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
-          <motion.h1
-            {...enter(0)}
-            className="font-display text-[42px] font-normal leading-[1.04] tracking-[-0.025em] text-foreground [text-wrap:balance] sm:text-[56px] lg:text-[72px]"
-          >
-            A dozen AI agents argue over a stock before one makes the call
-          </motion.h1>
-          <motion.div {...enter(1)} className="lg:pb-2">
+          <h1 className="font-display text-[42px] font-normal leading-[1.04] tracking-[-0.025em] text-foreground [text-wrap:balance] sm:text-[56px] lg:text-[72px]">
+            {HEADLINE.split(' ').map((w, i) => (
+              <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-bottom">
+                <motion.span
+                  className="inline-block"
+                  initial={reduce ? false : { y: '105%' }}
+                  animate={{ y: '0%' }}
+                  transition={{ duration: 0.8, delay: 0.05 + 0.045 * i, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {w}
+                  {i < HEADLINE.split(' ').length - 1 ? '\u00a0' : ''}
+                </motion.span>
+              </span>
+            ))}
+          </h1>
+          <motion.div {...enter(6)} className="lg:pb-2">
             <p className="max-w-[440px] text-base leading-[1.7] text-muted-foreground">
               Analysts read price, filings, news and social chatter. Bull and bear researchers debate it, a trader
               drafts the plan and a risk team signs off. You get a call, a confidence score and every argument
@@ -292,14 +312,27 @@ function Hero({
           </motion.div>
         </div>
 
-        <motion.div {...enter(2)} id="console" className="mt-14 scroll-mt-24 lg:mt-20">
-          {isLoading ? (
-            <MarketConsoleSkeleton />
-          ) : isError || !data ? (
-            <MarketConsoleOffline />
-          ) : (
-            <MarketConsole data={data} selected={ticker} onSelect={onTicker} />
-          )}
+        <motion.div {...enter(8)} id="console" className="mt-14 scroll-mt-24 lg:mt-20">
+          {/* Cross-fade from the skeleton so the loaded console doesn't land in one frame. */}
+          <div className="relative">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.div
+                key={consoleState}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduce ? 0.12 : 0.2, ease: [0.23, 1, 0.32, 1] }}
+              >
+                {consoleState === 'loading' ? (
+                  <MarketConsoleSkeleton />
+                ) : consoleState === 'offline' || !data ? (
+                  <MarketConsoleOffline />
+                ) : (
+                  <MarketConsole data={data} selected={ticker} onSelect={onTicker} />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
           {data && (
             <p className="mt-3 text-xs text-muted-foreground">
               Daily closes from Yahoo Finance. Calls are pinned on the day the desk made them.
@@ -334,6 +367,55 @@ function Stats({ landing }: { landing: Landing }) {
   );
 }
 
+function Team({ landing }: { landing: Landing }) {
+  const run = landing.data?.showcase;
+  return (
+    <section id="team" className="scroll-mt-16 border-t border-border px-6 py-24 lg:py-32">
+      <div className="mx-auto max-w-[1200px]">
+        <SectionHead
+          title="Twelve roles, five stages, one call"
+          body="You pick a stock. Twelve AI agents then work it like a research desk: four analysts gather the facts, a bull and a bear argue, a trader writes the plan, a risk team pushes back and a portfolio manager makes the call."
+        />
+        <div className="mt-14">
+          <DeskFlow call={run ? { ticker: run.ticker, decision: run.decision, stance: run.stance } : null} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Method() {
+  return (
+    <section id="method" className="scroll-mt-16 border-t border-border px-6 py-24 lg:py-32">
+      <div className="mx-auto max-w-[1200px]">
+        <SectionHead
+          title="How the record stays honest"
+          body="A research desk is only useful if its numbers mean something. These are the rules every run follows."
+        />
+        <div className="mt-14">
+          <RecordMethod />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Plans() {
+  return (
+    <section id="plans" className="scroll-mt-16 border-t border-border px-6 py-24 lg:py-32">
+      <div className="mx-auto max-w-[1200px]">
+        <SectionHead
+          title="Choose the depth, choose the models"
+          body="Start free with daily runs, or go Pro for deeper debates and a different model behind every agent."
+        />
+        <div className="mt-14">
+          <DepthPlans />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Run({ landing }: { landing: Landing }) {
   const run = landing.data?.showcase;
   if (!run) return null;
@@ -342,11 +424,15 @@ function Run({ landing }: { landing: Landing }) {
       <div className="mx-auto max-w-[1200px] px-6">
         <SectionHead
           title={`Inside the ${run.ticker} run, stage by stage`}
-          body={`The real output of the latest complete run, finished in ${formatRuntime(run.runtime_s)}. Scroll to move through it, or pick a stage.`}
+          body={
+            run.runtime_s
+              ? `The desk's real conversation from the latest complete run, replayed in order. It took ${formatRuntime(run.runtime_s)} end to end.`
+              : "The desk's real conversation from the latest complete run, replayed in order."
+          }
         />
-      </div>
-      <div className="mt-14 lg:mt-4">
-        <RunStory run={run} />
+        <div className="mt-14">
+          <RunReplay run={run} />
+        </div>
       </div>
     </section>
   );
@@ -499,10 +585,56 @@ export default function LandingPage() {
     if (!ticker && landing.data?.quotes.length) setTicker(landing.data.showcase?.ticker ?? landing.data.quotes[0].ticker);
   }, [landing.data, ticker]);
 
+  // Opening a ticker from the ledger scrolls up to the console first and
+  // only then switches it, so the pill slide and the line draw happen in
+  // view instead of finishing off-screen during the scroll.
+  const pendingOpen = useRef<(() => void) | null>(null);
+  useEffect(() => () => pendingOpen.current?.(), []);
+
   const openTicker = useCallback(
     (t: string) => {
-      setTicker(t);
-      document.getElementById('console')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      pendingOpen.current?.();
+      const el = document.getElementById('console');
+      if (!el || reduce) {
+        setTicker(t);
+        el?.scrollIntoView({ behavior: 'auto', block: 'start' });
+        return;
+      }
+
+      const top = el.getBoundingClientRect().top;
+      if (top > -40 && top < window.innerHeight * 0.25) {
+        setTicker(t); // already in view: switch now
+        return;
+      }
+
+      // Done on scrollend, or (browsers without it, and as a backstop) once
+      // the scroll position has held still for a few frames. Long jumps from
+      // the ledger take well over a second, so no fixed delay fits.
+      let raf = 0;
+      let lastY = window.scrollY;
+      let still = 0;
+      const started = performance.now();
+      const finish = () => {
+        cancel();
+        setTicker(t);
+      };
+      const cancel = () => {
+        cancelAnimationFrame(raf);
+        window.removeEventListener('scrollend', finish);
+        pendingOpen.current = null;
+      };
+      const check = () => {
+        const y = window.scrollY;
+        still = Math.abs(y - lastY) < 1 ? still + 1 : 0;
+        lastY = y;
+        const elapsed = performance.now() - started;
+        if ((still >= 6 && elapsed > 150) || elapsed > 2500) finish();
+        else raf = requestAnimationFrame(check);
+      };
+      pendingOpen.current = cancel;
+      window.addEventListener('scrollend', finish, { once: true });
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      raf = requestAnimationFrame(check);
     },
     [reduce]
   );
@@ -514,9 +646,12 @@ export default function LandingPage() {
       <main>
         <Hero landing={landing} ticker={ticker} onTicker={setTicker} />
         <Stats landing={landing} />
+        <Team landing={landing} />
         <Run landing={landing} />
         <Calls landing={landing} onOpen={openTicker} />
+        <Method />
         <Sources landing={landing} />
+        <Plans />
         <Faq />
         <Cta />
       </main>
