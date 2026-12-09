@@ -100,9 +100,9 @@ export function SignalDesk({ news, run }: { news: Headline[]; run: Showcase | nu
       </div>
 
       <div>
-        <h3 className="text-lg font-medium text-foreground">Pick the model behind each agent</h3>
+        <h3 className="text-lg font-medium text-foreground">Pick the model behind each agent, on Pro</h3>
         <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
-          Run a fast model for the analysts and a stronger one for the final call, or keep every agent local with Ollama.
+          Free runs use NVIDIA Nemotron Nano throughout. Pro lets you run a fast model for the analysts and a stronger one for the final call, or keep every agent local with Ollama.
         </p>
         <ul className="mt-6 border-t border-border">
           {PROVIDERS.map((p) => (

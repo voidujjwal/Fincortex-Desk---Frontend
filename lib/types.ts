@@ -136,6 +136,8 @@ export interface AnalysisRow {
   model_selection: ModelSelection;
   status: 'pending' | 'running' | 'completed' | 'failed' | 'canceled';
   decision: Decision | null;
+  /** The portfolio manager's 5-level rating (BUY…SELL), when the run stored one. */
+  rating?: string | null;
   confidence: number | null;
   risk_score: number | null;
   risk_level: RiskLevel | null;

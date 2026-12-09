@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { useTheme } from 'next-themes';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Star, Plus, ChevronDown, ChevronUp, ListPlus, X, ExternalLink } from 'lucide-react';
+import { Star, Plus, ChevronDown, ChevronUp, ListPlus, X, ExternalLink, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { GlassCard } from '@/components/shared/glass-card';
 import { Button } from '@/components/ui/button';
@@ -52,9 +53,12 @@ export function WatchlistPanel({
   onSelect,
   onAdd,
   onRemove,
+  decisions,
   className,
 }: {
   items: WatchStock[];
+  /** Latest desk call per ticker, to label each chart's link. */
+  decisions?: Record<string, WatchDecision>;
   onSelect: (stock: WatchStock) => void;
   onAdd: (ticker: string, market: string) => void;
   onRemove: (ticker: string) => void;
@@ -64,6 +68,8 @@ export function WatchlistPanel({
   const [tickerInput, setTickerInput] = useState('');
   const [marketInput, setMarketInput] = useState('US');
   const [dialogOpen, setDialogOpen] = useState(false);
+  const { resolvedTheme } = useTheme();
+  const dark = resolvedTheme !== 'light';
 
   const visible = showAll ? items : items.slice(0, VISIBLE_DEFAULT);
 
@@ -183,17 +189,26 @@ export function WatchlistPanel({
                     className="group relative"
                   >
                     {supported ? (
-                      <button
-                        onClick={() => onSelect(stock)}
-                        aria-label={`Open ${stock.ticker}`}
-                        className="block w-full cursor-pointer rounded-lg text-left transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:shadow-xl group-hover:shadow-black/30"
-                      >
+                      <div className="overflow-hidden rounded-lg border border-border/60">
+                        {/* The chart is TradingView's widget: clicking it opens TradingView, nothing else. */}
                         <TradingViewMiniChart
                           symbol={toTvSymbol(stock.ticker, stock.market)}
-                          height={200}
-                          className="block"
+                          theme={dark ? 'dark' : 'light'}
+                          height={168}
+                          className="block rounded-none"
                         />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => onSelect(stock)}
+                          className="flex w-full items-center justify-between border-t border-border/60 px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                        >
+                          <span>
+                            <span className="font-mono font-semibold text-foreground">{stock.ticker}</span>{' '}
+                            {decisions?.[stock.ticker] ? 'Open the desk’s latest call' : 'No call yet'}
+                          </span>
+                          <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     ) : (
                       <div
                         className="flex h-[200px] w-full flex-col items-center justify-center gap-1.5 rounded-lg border px-3 text-center"
@@ -238,7 +253,7 @@ export function WatchlistPanel({
                         onRemove(stock.ticker);
                         toast.success(`${stock.ticker} removed from watchlist`);
                       }}
-                      className="absolute left-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-md bg-black/55 text-white/80 opacity-0 backdrop-blur-sm transition-opacity hover:bg-destructive/80 hover:text-white group-hover:opacity-100"
+                      className="absolute left-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-md bg-black/55 text-white/80 opacity-0 transition-opacity hover:bg-destructive/80 hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>

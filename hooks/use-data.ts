@@ -116,28 +116,66 @@ export function useRecentAnalyses(limit = 5) {
       if (isDemoMode()) {
         return DEMO_ANALYSES.slice(0, limit);
       }
-      try {
-        const supabase = getSupabase();
-        const { data } = await supabase
-          .from('analyses')
-          .select(
-            'id, ticker, market, analysis_date, status, decision, confidence, risk_level, selected_models, execution_time, created_at'
-          )
-          .order('created_at', { ascending: false })
-          .limit(limit);
-        return ((data || []) as Record<string, unknown>[]).map((r) => ({
-          ...r,
-          models_used: Array.isArray(r.selected_models)
-            ? r.selected_models
-            : r.selected_models && typeof r.selected_models === 'object'
-              ? Array.from(new Set(Object.values(r.selected_models as Record<string, string>)))
-              : [],
-          duration_ms: typeof r.execution_time === 'number' ? r.execution_time * 1000 : null,
-        })) as unknown as AnalysisRow[];
-      } catch {
-        return [];
-      }
+      // Errors propagate: a failed load must not look like an empty history.
+      const supabase = getSupabase();
+      const { data, error } = await supabase
+        .from('analyses')
+        .select(
+          'id, ticker, market, analysis_date, status, decision, confidence, risk_level, selected_models, execution_time, created_at, rating:verdict->>rating'
+        )
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return ((data || []) as Record<string, unknown>[]).map((r) => ({
+        ...r,
+        models_used: Array.isArray(r.selected_models)
+          ? r.selected_models
+          : r.selected_models && typeof r.selected_models === 'object'
+            ? Array.from(new Set(Object.values(r.selected_models as Record<string, string>)))
+            : [],
+        duration_ms: typeof r.execution_time === 'number' ? r.execution_time * 1000 : null,
+      })) as unknown as AnalysisRow[];
     },
+    retry: 1,
+  });
+}
+
+/**
+ * Counts over the user's whole history (not the few rows the dashboard lists):
+ * total runs, runs today, and average confidence over completed runs that stated one.
+ */
+export function useAnalysisSummary() {
+  return useQuery({
+    queryKey: ['analyses-summary'],
+    queryFn: async () => {
+      type Row = { status: string; confidence: number | null; created_at: string };
+      let rows: Row[];
+      let total: number;
+      if (isDemoMode()) {
+        rows = DEMO_ANALYSES as unknown as Row[];
+        total = rows.length;
+      } else {
+        const supabase = getSupabase();
+        const { data, error, count } = await supabase
+          .from('analyses')
+          .select('status, confidence, created_at', { count: 'exact' })
+          .order('created_at', { ascending: false })
+          .limit(1000);
+        if (error) throw error;
+        rows = (data || []) as Row[];
+        total = count ?? rows.length;
+      }
+      // The daily limit resets on the UTC date, so "today" counts in UTC too.
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const today = rows.filter((r) => new Date(r.created_at).toISOString().slice(0, 10) === todayKey).length;
+      const completed = rows.filter((r) => r.status === 'completed');
+      const rated = completed.filter((r) => r.confidence != null);
+      const avgConfidence = rated.length
+        ? Math.round(rated.reduce((s, r) => s + (r.confidence as number), 0) / rated.length)
+        : null;
+      return { total, today, completed: completed.length, rated: rated.length, avgConfidence };
+    },
+    retry: 1,
   });
 }
 

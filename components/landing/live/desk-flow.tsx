@@ -557,7 +557,7 @@ export function DeskFlow({ call }: { call: DeskCall }) {
       {/* What you choose before a run */}
       <div className="mb-8 flex flex-wrap items-center gap-2 text-sm">
         <span className="mr-1 text-muted-foreground">You choose</span>
-        {["A ticker", "A date", "Research depth", "A model for each agent"].map((c, i) => (
+        {["A ticker", "A date", "Research depth (Pro)", "A model for each agent (Pro)"].map((c, i) => (
           <motion.span
             key={c}
             initial={reduce ? false : { opacity: 0, y: 6 }}

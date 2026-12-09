@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, memo } from 'react';
+import { useTheme } from 'next-themes';
 import { GlassCard } from '@/components/shared/glass-card';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -28,6 +29,8 @@ export const HeroChart = memo(function HeroChart({
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
+  const { resolvedTheme } = useTheme();
+  const dark = resolvedTheme !== 'light';
 
   const symbol = (MARKET_SYMBOLS[market] || MARKET_SYMBOLS.US)(ticker);
   const pageUrl = (MARKET_PAGES[market] || MARKET_PAGES.US)(ticker);
@@ -65,10 +68,10 @@ export const HeroChart = memo(function HeroChart({
       save_image: true,
       style: '1',
       symbol,
-      theme: 'dark',
+      theme: dark ? 'dark' : 'light',
       timezone: 'Etc/UTC',
-      backgroundColor: 'rgba(21, 34, 42, 1)',
-      gridColor: 'rgba(143, 163, 171, 0.08)',
+      backgroundColor: dark ? 'rgba(21, 34, 42, 1)' : 'rgba(255, 255, 255, 1)',
+      gridColor: dark ? 'rgba(143, 163, 171, 0.08)' : 'rgba(91, 107, 115, 0.1)',
       watchlist: [],
       withdateranges: false,
       compareSymbols: [],
@@ -84,19 +87,14 @@ export const HeroChart = memo(function HeroChart({
     return () => {
       el.innerHTML = '';
     };
-  }, [symbol]);
+  }, [symbol, dark]);
 
   return (
     <GlassCard className="overflow-hidden rounded-2xl p-0">
       <div className="flex items-center justify-between px-4 pt-4 md:px-5">
         <div className="flex items-baseline gap-2">
-          <span className="font-mono text-base font-bold tracking-tight">{ticker}</span>
-          <span className="rounded-md border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            {market}
-          </span>
-          <span className="hidden text-xs text-muted-foreground sm:inline">
-            — last researched stock
-          </span>
+          <h2 className="text-base font-semibold">{ticker} price chart</h2>
+          <span className="text-xs text-muted-foreground">{market} · your most recently researched stock</span>
         </div>
       </div>
 
@@ -111,15 +109,14 @@ export const HeroChart = memo(function HeroChart({
           </div>
         )}
 
-        <div ref={container} style={{ height: 380, width: '100%' }} />
-        <div className="pt-1.5">
-          <span className="text-xs text-muted-foreground/70">
-            <a href={pageUrl} rel="noopener nofollow" target="_blank">
-              {ticker} stock chart
-            </a>
-          </span>
-          <span className="text-xs text-muted-foreground/40"> by TradingView</span>
-        </div>
+        <div ref={container} style={{ height: 300, width: '100%' }} />
+        {/* TradingView's free widget terms require this attribution link. */}
+        <p className="pt-1.5 text-xs text-muted-foreground">
+          <a href={pageUrl} rel="noopener nofollow" target="_blank" className="underline-offset-2 hover:underline">
+            {ticker} stock chart
+          </a>{' '}
+          by TradingView
+        </p>
       </div>
     </GlassCard>
   );

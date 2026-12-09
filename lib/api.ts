@@ -51,7 +51,7 @@ export const api = {
     return request('/api/models');
   },
 
-  async getUsage(): Promise<{ used_today: number; remaining: number; daily_limit: number }> {
+  async getUsage(): Promise<{ used_today: number; remaining: number | null; daily_limit: number | null }> {
     return request('/api/usage');
   },
 

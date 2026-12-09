@@ -53,9 +53,17 @@ export function NewsFeed({
   onSelectTicker,
   onRefresh,
   refreshing = false,
+  status = 'ready',
+  sample = false,
+  onRetry,
   className,
 }: {
   items: NewsItem[];
+  /** loading: first fetch; error: the feed could not be reached. */
+  status?: 'loading' | 'error' | 'ready';
+  /** Demo accounts see generated headlines; they are labelled as samples. */
+  sample?: boolean;
+  onRetry?: () => void;
   decisions: Record<string, WatchDecision>;
   onSelectTicker: (ticker: string) => void;
   onRefresh?: () => void;
@@ -105,8 +113,10 @@ export function NewsFeed({
               <Newspaper className="h-4 w-4 text-primary" />
               <h2 className="text-sm font-semibold">News For Your Interest</h2>
             </div>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
-              Based on your watchlist and recently researched companies
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {sample
+                ? 'Sample headlines for demo mode. Real accounts see live news for their watchlist.'
+                : 'Based on your watchlist and recently researched companies'}
             </p>
           </div>
           <div className="flex items-center gap-1.5">
@@ -139,11 +149,37 @@ export function NewsFeed({
 
         {/* feed */}
         <div className="scrollbar-thin max-h-[640px] flex-1 space-y-2.5 overflow-y-auto p-3">
-          {sorted.length === 0 ? (
+          {status === 'loading' && sorted.length === 0 ? (
+            <div className="space-y-2.5" aria-busy="true" aria-label="Loading news">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-20 animate-pulse rounded-xl bg-muted/50" />
+              ))}
+            </div>
+          ) : status === 'error' && sorted.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-3 p-10 text-center">
+              <Newspaper className="h-8 w-8 text-muted-foreground" />
+              <div>
+                <p className="text-sm font-medium text-foreground">Couldn&rsquo;t load news</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  The news service didn&rsquo;t respond. Your research is unaffected.
+                </p>
+              </div>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  disabled={refreshing}
+                  className="rounded-md border border-border px-3 py-1.5 text-sm text-foreground transition-[background-color,transform] duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] disabled:opacity-60"
+                >
+                  {refreshing ? 'Trying again…' : 'Try again'}
+                </button>
+              )}
+            </div>
+          ) : sorted.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 p-10 text-center">
-              <Newspaper className="h-8 w-8 text-muted-foreground/40" />
+              <Newspaper className="h-8 w-8 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
-                Add stocks to your watchlist to see curated news here.
+                No recent news for your watchlist yet. Add stocks to your watchlist, or check back after the next refresh.
               </p>
             </div>
           ) : (
@@ -160,8 +196,18 @@ export function NewsFeed({
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.25 }}
                     onClick={() => handleCardClick(news)}
+                    role="button"
+                    tabIndex={0}
+                    aria-expanded={verdict ? undefined : expanded}
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleCardClick(news);
+                      }
+                    }}
                     className={cn(
-                      'group cursor-pointer rounded-xl border p-3.5 transition-all duration-200',
+                      'group cursor-pointer rounded-xl border p-3.5 transition-[border-color,background-color,box-shadow,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       expanded
                         ? 'border-primary/40 bg-primary/5 shadow-md shadow-primary/5'
                         : 'border-border/60 bg-card/40 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5'

@@ -155,6 +155,15 @@ export default function NewAnalysisPage() {
   const quickThink = watch('quick_think_llm');
   const deepThink = watch('deep_think_llm');
 
+  // Prefill from links such as /new-analysis?ticker=NVDA&market=US (dashboard, "Run again").
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const t = params.get('ticker');
+    const m = params.get('market');
+    if (t) setValue('ticker', t.toUpperCase().slice(0, 20));
+    if (m && MARKETS.some((x) => x.value === m)) setValue('market', m as Market);
+  }, [setValue]);
+
   useHotkeys('r', () => handleSubmit(onSubmit)(), { enabled: !running }, [running]);
 
   // Free-tier users are locked to the free model; reset any pro-only selection.

@@ -12,25 +12,24 @@ import type { AnalysisRow } from '@/lib/types';
 export function RecentResearch({
   analyses,
   isLoading,
+  isError = false,
+  onRetry,
 }: {
   analyses: AnalysisRow[];
   isLoading: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
 }) {
   return (
     <section>
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.45 }}
-        className="mb-4 flex items-center justify-between"
-      >
-        <h2 className="text-lg font-semibold tracking-tight">Recent Research</h2>
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-lg font-semibold tracking-tight">Your latest calls</h2>
         <Link href="/history">
           <Button variant="ghost" size="sm">
             View all <ArrowRight className="ml-1 h-4 w-4" />
           </Button>
         </Link>
-      </motion.div>
+      </div>
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -38,11 +37,25 @@ export function RecentResearch({
             <Skeleton key={i} className="h-36 rounded-xl" />
           ))}
         </div>
+      ) : isError ? (
+        <GlassCard className="flex flex-col items-center justify-center gap-3 p-10 text-center">
+          <div>
+            <h3 className="font-semibold">Couldn&rsquo;t load your research</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Your past runs are safe; they just didn&rsquo;t load. Check your connection and try again.
+            </p>
+          </div>
+          {onRetry && (
+            <Button variant="outline" onClick={onRetry}>
+              Try again
+            </Button>
+          )}
+        </GlassCard>
       ) : analyses.length === 0 ? (
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.5 }}
+          transition={{ duration: 0.3 }}
         >
           <GlassCard className="flex flex-col items-center justify-center gap-4 p-12 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">

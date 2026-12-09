@@ -134,3 +134,13 @@
 .hljs-function .hljs-title {
   color: hsl(var(--primary));
 }
+
+/* Hero entrance: CSS so it plays from the server-rendered first paint.
+   Content is never hidden without these keyframes running. */
+@keyframes hero-rise { from { transform: translateY(105%); } }
+@keyframes hero-fade { from { opacity: 0; transform: translateY(16px); } }
+.hero-rise { animation: hero-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--hero-delay, 0s) both; }
+.hero-fade { animation: hero-fade 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--hero-delay, 0s) both; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise, .hero-fade { animation: none; }
+}

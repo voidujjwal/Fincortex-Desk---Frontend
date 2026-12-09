@@ -67,6 +67,10 @@
   --success-foreground: 161 80% 8%; /* #04241a */
   --warning: 39 73% 55%; /* #e0a63a */
   --warning-foreground: 36 85% 8%; /* #241703 */
+  /* var() resolves where a property is declared, so the :root aliases keep the
+     light values here; redeclare them so dark surfaces get the dark green and red. */
+  --gain: var(--success);
+  --loss: var(--destructive);
   --border: 200 27% 19%; /* #24363f */
   --input: 200 27% 19%; /* #24363f */
   --ring: 185 63% 46%; /* #2bb3bf */
