@@ -7,6 +7,7 @@ import { GlassCard } from '@/components/shared/glass-card';
 import { AnalysisCard } from '@/components/shared/analysis-card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Reveal, revealItem } from '@/components/shared/motion';
 import type { AnalysisRow } from '@/lib/types';
 
 export function RecentResearch({
@@ -24,11 +25,11 @@ export function RecentResearch({
     <section>
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-semibold tracking-tight">Your latest calls</h2>
-        <Link href="/history">
-          <Button variant="ghost" size="sm">
+        <Button asChild variant="ghost" size="sm">
+          <Link href="/history">
             View all <ArrowRight className="ml-1 h-4 w-4" />
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
 
       {isLoading ? (
@@ -64,22 +65,25 @@ export function RecentResearch({
             <div>
               <h3 className="font-semibold">No research yet</h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Run your first AI multi-agent analysis to see it here.
+                Pick a stock and the desk&rsquo;s analysts research it, then bull and bear argue it out. Your first call lands here.
               </p>
             </div>
-            <Link href="/new-analysis">
-              <Button>
-                <Sparkles className="mr-2 h-4 w-4" /> Start Research
-              </Button>
-            </Link>
+            <Button asChild>
+              <Link href="/new-analysis">
+                <Sparkles className="mr-2 h-4 w-4" /> Start research
+              </Link>
+            </Button>
           </GlassCard>
         </motion.div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Reveal className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {analyses.map((a, i) => (
-            <AnalysisCard key={a.id} analysis={a} index={i} />
+            // Phones show the three newest; "View all" has the rest.
+            <motion.div key={a.id} variants={revealItem} className={i >= 3 ? 'hidden sm:block' : undefined}>
+              <AnalysisCard analysis={a} index={i} />
+            </motion.div>
           ))}
-        </div>
+        </Reveal>
       )}
     </section>
   );

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
   Search,
@@ -74,6 +74,20 @@ export function TopNavbar() {
   const { user, signOut, isDemo } = useAuth();
   const setMobileNav = useAppStore((s) => s.setCommandOpen);
   const [mounted, setMounted] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // ⌘K / Ctrl+K focuses the search box, as its hint says.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => setMounted(true), []);
 
@@ -113,7 +127,9 @@ export function TopNavbar() {
           <div className="relative min-w-0 max-w-md flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search ticker or research…"
+              ref={searchRef}
+              placeholder="Ticker or research…"
+              aria-label="Search tickers and research"
               className="pl-9 pr-16 bg-muted/40 border-border/60"
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -122,7 +138,7 @@ export function TopNavbar() {
                 }
               }}
             />
-            <kbd className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground sm:block">
+            <kbd className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground lg:block">
               ⌘K
             </kbd>
           </div>

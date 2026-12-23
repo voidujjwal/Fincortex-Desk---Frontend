@@ -28,6 +28,7 @@ import {
 import { TradingViewMiniChart } from '@/components/dashboard/tradingview-mini-chart';
 import type { WatchStock } from '@/lib/market-data';
 import type { Decision } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 export interface WatchDecision {
   decision: Decision;
@@ -48,6 +49,24 @@ function toTvSymbol(ticker: string, market: string): string {
 
 const VISIBLE_DEFAULT = 3;
 
+const VERDICT_TONE: Record<Decision, string> = {
+  BUY: 'text-success',
+  HOLD: 'text-warning',
+  SELL: 'text-destructive',
+};
+
+/** The desk's latest call on a ticker, or the next step when there is none. */
+function VerdictLabel({ verdict }: { verdict?: WatchDecision }) {
+  if (!verdict) return <span>No call yet · research it</span>;
+  const word = verdict.decision.charAt(0) + verdict.decision.slice(1).toLowerCase();
+  return (
+    <span className={cn('font-medium', VERDICT_TONE[verdict.decision])}>
+      {word}
+      {verdict.confidence != null && <span className="tabular-nums"> {verdict.confidence}%</span>}
+    </span>
+  );
+}
+
 export function WatchlistPanel({
   items,
   onSelect,
@@ -61,7 +80,7 @@ export function WatchlistPanel({
   decisions?: Record<string, WatchDecision>;
   onSelect: (stock: WatchStock) => void;
   onAdd: (ticker: string, market: string) => void;
-  onRemove: (ticker: string) => void;
+  onRemove: (stock: WatchStock) => void;
   className?: string;
 }) {
   const [showAll, setShowAll] = useState(false);
@@ -85,12 +104,7 @@ export function WatchlistPanel({
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.1 }}
-      className={className}
-    >
+    <div className={className}>
       <GlassCard className="flex h-full flex-col overflow-hidden rounded-2xl">
         {/* header */}
         <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
@@ -100,13 +114,13 @@ export function WatchlistPanel({
           </div>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" variant="outline" className="h-8 gap-1 text-xs">
-                <Plus className="h-3.5 w-3.5" /> Add Stock
+              <Button size="sm" variant="outline" className="h-8 gap-1 px-2.5 text-xs" aria-label="Add stock to watchlist">
+                <Plus className="h-3.5 w-3.5" /> <span className="lg:hidden xl:inline">Add stock</span>
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Add to Watchlist</DialogTitle>
+                <DialogTitle>Add to watchlist</DialogTitle>
                 <DialogDescription>
                   Track a ticker with live TradingView mini charts. Only US and
                   Crypto symbols render — NSE (Indian) and Forex stocks are not
@@ -197,66 +211,62 @@ export function WatchlistPanel({
                           height={168}
                           className="block rounded-none"
                         />
-                        <button
-                          type="button"
-                          onClick={() => onSelect(stock)}
-                          className="flex w-full items-center justify-between border-t border-border/60 px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                        >
-                          <span>
-                            <span className="font-mono font-semibold text-foreground">{stock.ticker}</span>{' '}
-                            {decisions?.[stock.ticker] ? 'Open the desk’s latest call' : 'No call yet'}
-                          </span>
-                          <ArrowRight aria-hidden className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <div
-                        className="flex h-[200px] w-full flex-col items-center justify-center gap-1.5 rounded-lg border px-3 text-center"
-                        style={{ backgroundColor: '#131722', borderColor: '#2a2e39' }}
-                      >
-                        <div className="font-mono text-sm font-bold text-white/90">
-                          {stock.ticker.toUpperCase()}
-                        </div>
-                        <div className="text-[10px] font-medium uppercase tracking-wider text-white/40">
-                          {stock.market}
-                        </div>
-                        <p className="mt-1 text-[11px] leading-snug text-white/50">
-                          Not supported by the TradingView mini chart — only US
-                          &amp; Crypto symbols render. Remove it and add a
-                          supported one.
-                        </p>
-                        <div className="mt-1.5 flex items-center gap-3">
-                          <a
-                            href={`https://www.tradingview.com/symbols/NSE-${stock.ticker.toUpperCase()}/`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
-                          >
-                            <ExternalLink className="h-3 w-3" /> View on TradingView
-                          </a>
+                        <div className="flex items-stretch border-t border-border/60">
                           <button
-                            onClick={() => {
-                              onRemove(stock.ticker);
-                              toast.success(`${stock.ticker} removed from watchlist`);
-                            }}
-                            className="text-[11px] font-medium text-white/40 hover:text-white"
+                            type="button"
+                            onClick={() => onSelect(stock)}
+                            className="flex min-w-0 flex-1 items-center justify-between gap-2 px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                           >
-                            Remove
+                            <span className="flex min-w-0 items-center gap-2">
+                              <span className="font-mono font-semibold text-foreground">{stock.ticker}</span>
+                              <VerdictLabel verdict={decisions?.[stock.ticker]} />
+                            </span>
+                            <ArrowRight aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${stock.ticker} from watchlist`}
+                            onClick={() => onRemove(stock)}
+                            className="flex w-9 shrink-0 items-center justify-center border-l border-border/60 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                          >
+                            <X className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
+                    ) : (
+                      <div className="flex flex-col gap-2 rounded-lg border border-border/60 bg-muted/30 p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex min-w-0 items-center gap-2 text-xs">
+                            <span className="font-mono text-sm font-semibold text-foreground">{stock.ticker.toUpperCase()}</span>
+                            <span className="text-muted-foreground">{stock.market}</span>
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${stock.ticker} from watchlist`}
+                            onClick={() => onRemove(stock)}
+                            className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onSelect(stock)}
+                          className="flex items-center justify-between gap-2 rounded-md text-left text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <VerdictLabel verdict={decisions?.[stock.ticker]} />
+                          <ArrowRight aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                        </button>
+                        <a
+                          href={`https://www.tradingview.com/symbols/NSE-${stock.ticker.toUpperCase()}/`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 text-xs text-primary hover:underline"
+                        >
+                          <ExternalLink className="h-3 w-3" /> Chart on TradingView
+                        </a>
+                      </div>
                     )}
-                    <button
-                      aria-label={`Remove ${stock.ticker} from watchlist`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onRemove(stock.ticker);
-                        toast.success(`${stock.ticker} removed from watchlist`);
-                      }}
-                      className="absolute left-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-md bg-black/55 text-white/80 opacity-0 transition-opacity hover:bg-destructive/80 hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
                   </motion.div>
                 );
               })}
@@ -265,7 +275,7 @@ export function WatchlistPanel({
         )}
 
         {/* footer */}
-        {items.length > 0 && (
+        {items.length > VISIBLE_DEFAULT && (
           <div className="border-t border-border/60 p-2">
             <button
               onClick={() => setShowAll((s) => !s)}
@@ -273,17 +283,17 @@ export function WatchlistPanel({
             >
               {showAll ? (
                 <>
-                  <ChevronUp className="h-3.5 w-3.5" /> Show Less
+                  <ChevronUp className="h-3.5 w-3.5" /> Show fewer
                 </>
               ) : (
                 <>
-                  <ChevronDown className="h-3.5 w-3.5" /> View All Watchlist ({items.length})
+                  <ChevronDown className="h-3.5 w-3.5" /> Show all {items.length}
                 </>
               )}
             </button>
           </div>
         )}
       </GlassCard>
-    </motion.div>
+    </div>
   );
 }

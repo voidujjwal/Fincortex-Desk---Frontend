@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { useAnalysisSummary, useRecentAnalyses, useUsage } from '@/hooks/use-data';
+import { useAnalysisSummary, useLearning, useRecentAnalyses, useUsage } from '@/hooks/use-data';
 import { useWatchlist } from '@/hooks/use-watchlist';
 import { useNews, useRefreshNews } from '@/hooks/use-news';
 import { HeroChart } from '@/components/dashboard/hero-chart';
@@ -15,6 +15,10 @@ import { NewsFeed } from '@/components/dashboard/news-feed';
 import { UsageStats } from '@/components/dashboard/usage-stats';
 import { RecentResearch } from '@/components/dashboard/recent-research';
 import { RunBar } from '@/components/dashboard/run-bar';
+import { MarketHours } from '@/components/dashboard/market-hours';
+import { TrackRecord } from '@/components/dashboard/track-record';
+import { DeskActivity } from '@/components/dashboard/desk-activity';
+import { MotionConfig } from 'framer-motion';
 import {
   generateNews,
   getCompanyName,
@@ -32,7 +36,8 @@ export default function DashboardPage() {
   const router = useRouter();
   const { data: recent, isLoading, isError: recentError, refetch: refetchRecent } = useRecentAnalyses(6);
   const { data: usage } = useUsage();
-  const { data: summary, isError: summaryError } = useAnalysisSummary();
+  const { data: summary, isError: summaryError, refetch: refetchSummary } = useAnalysisSummary();
+  const { data: learning, isError: learningError } = useLearning();
   const watchlist = useWatchlist();
   const { data: newsData, isLoading: newsLoading, isError: newsError, refetch: refetchNews } = useNews(watchlist.items);
   // Read after mount so server and client render the same first frame.
@@ -102,7 +107,7 @@ export default function DashboardPage() {
     if (verdict) {
       router.push(`/analysis/${verdict.id}`);
     } else {
-      toast.info(`No AI research for ${stock.ticker} yet — run one to see a verdict.`);
+      router.push(`/new-analysis?ticker=${encodeURIComponent(stock.ticker)}&market=${encodeURIComponent(stock.market)}`);
     }
   }
 
@@ -114,6 +119,7 @@ export default function DashboardPage() {
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-6 md:px-6 md:py-8">
       {/* what the page is, and the one action it exists for */}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -122,6 +128,7 @@ export default function DashboardPage() {
           <p className="mt-1 text-sm text-muted-foreground">
             The desk&rsquo;s latest calls on your stocks, then the news and charts behind them.
           </p>
+          <MarketHours className="mt-3" />
         </div>
         <RunBar
           remaining={usage === undefined ? undefined : usage.remaining}
@@ -137,7 +144,18 @@ export default function DashboardPage() {
         onRetry={() => refetchRecent()}
       />
 
-      <UsageStats summary={summary ?? null} failed={summaryError} />
+      <UsageStats
+        summary={summary ?? null}
+        failed={summaryError}
+        learning={learningError ? null : learning}
+        onRetry={() => refetchSummary()}
+      />
+
+      {/* how the calls held up, and what the desk did lately */}
+      <div className="grid gap-6 lg:grid-cols-5">
+        <TrackRecord className="lg:col-span-3" learning={learningError ? null : learning} />
+        <DeskActivity className="lg:col-span-2" analyses={analyses} learning={learningError ? null : learning} />
+      </div>
 
       {/* watchlist + news: 25 / 75 split on desktop */}
       <div className="grid gap-6 lg:grid-cols-4">
@@ -149,7 +167,12 @@ export default function DashboardPage() {
             watchlist.add(ticker, market);
             toast.success(`${ticker.toUpperCase()} added to watchlist`);
           }}
-          onRemove={watchlist.remove}
+          onRemove={(stock) => {
+            watchlist.remove(stock.ticker);
+            toast(`${stock.ticker} removed from watchlist`, {
+              action: { label: 'Undo', onClick: () => watchlist.add(stock.ticker, stock.market) },
+            });
+          }}
           decisions={analysisByTicker}
         />
         <NewsFeed
@@ -169,7 +192,17 @@ export default function DashboardPage() {
       </div>
 
       {/* price context for the most recent run */}
-      {lastResearched && <HeroChart ticker={lastResearched.ticker} market={lastResearched.market} />}
+      {lastResearched && (
+        <HeroChart
+          ticker={lastResearched.ticker}
+          market={lastResearched.market}
+          decision={analysisByTicker[lastResearched.ticker]?.decision}
+          confidence={analysisByTicker[lastResearched.ticker]?.confidence}
+          calledAt={analyses.find((a) => a.ticker === lastResearched.ticker && a.decision)?.created_at}
+          href={analysisByTicker[lastResearched.ticker] ? `/analysis/${analysisByTicker[lastResearched.ticker].id}` : undefined}
+        />
+      )}
     </div>
+    </MotionConfig>
   );
 }
