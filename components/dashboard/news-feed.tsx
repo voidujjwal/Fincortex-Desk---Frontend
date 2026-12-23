@@ -114,7 +114,7 @@ export function NewsFeed({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
           <div>
             <div className="flex items-center gap-2">
-              <Newspaper className="h-4 w-4 text-primary" />
+              <Newspaper className="h-4 w-4 text-muted-foreground" />
               <h2 className="text-sm font-semibold">News on your stocks</h2>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -303,12 +303,12 @@ export function NewsFeed({
                               rel="noopener noreferrer"
                               className="relative z-10 flex items-center gap-1 transition-colors hover:text-primary"
                             >
-                              <Building2 className="h-3 w-3" /> {news.source}
+                              <Building2 className="h-3.5 w-3.5" /> {news.source}
                               <ArrowUpRight className="h-2.5 w-2.5" />
                             </a>
                           ) : (
                             <span className="flex items-center gap-1">
-                              <Building2 className="h-3 w-3" /> {news.source}
+                              <Building2 className="h-3.5 w-3.5" /> {news.source}
                             </span>
                           )}
                           <span>{timeAgo(news.time)}</span>

@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Loader2, Mail, Lock, ArrowRight, Sparkles } from 'lucide-react';
+import { Loader2, Mail, Lock, ArrowRight, Play } from 'lucide-react';
 
 import { AuthShell } from '@/components/auth/auth-shell';
 import { Button } from '@/components/ui/button';
@@ -99,7 +99,7 @@ export default function LoginPage() {
         size="lg"
         disabled={loading || googleLoading}
       >
-        <Sparkles className="mr-2 h-4 w-4" />
+        <Play className="mr-2 h-4 w-4" />
         Explore Demo — no sign-up needed
       </Button>
 

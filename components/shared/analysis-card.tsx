@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Clock, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { GlassCard } from '@/components/shared/glass-card';
 import { GrowBar } from '@/components/shared/motion';
 import { Badge } from '@/components/ui/badge';
@@ -114,7 +114,6 @@ export function AnalysisCard({ analysis, index = 0 }: { analysis: AnalysisRow; i
                   </Badge>
                 </div>
                 <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                  <Clock className="h-3 w-3" />
                   {formatDate(analysis.created_at)}
                 </div>
               </div>

@@ -15,6 +15,19 @@
   }
 }
 
+/*
+ * Icons: one line weight at every size. Lucide draws a 2-unit stroke on a 24-unit
+ * grid, so icons got heavier as they got bigger; this pins the drawn line instead.
+ * Kept out of @layer: Tailwind drops layered classes it can't find in the source.
+ */
+.lucide {
+  stroke-width: 1.5px;
+  flex-shrink: 0;
+}
+.lucide * {
+  vector-effect: non-scaling-stroke;
+}
+
 @layer utilities {
   .glass {
     background: hsl(var(--card) / 0.6);

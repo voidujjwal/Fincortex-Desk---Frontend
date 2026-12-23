@@ -2,7 +2,8 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { Activity, Home, Search } from 'lucide-react';
+import { Home, Search } from 'lucide-react';
+import { BrandMark } from '@/components/shared/brand-mark';
 import { Button } from '@/components/ui/button';
 
 export default function NotFound() {
@@ -18,9 +19,7 @@ export default function NotFound() {
         className="relative z-10 text-center"
       >
         <div className="mb-6 flex justify-center">
-          <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-chart-4 shadow-lg shadow-primary/30">
-            <Activity className="h-8 w-8 text-white" />
-          </div>
+          <BrandMark className="h-14 w-14" />
         </div>
         <h1 className="text-7xl font-bold tracking-tight text-primary">404</h1>
         <p className="mt-4 text-lg font-semibold">Page not found</p>

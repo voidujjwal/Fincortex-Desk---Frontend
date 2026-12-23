@@ -3,7 +3,16 @@
 import { useState } from 'react';
 import { useTheme } from 'next-themes';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Star, Plus, ChevronDown, ChevronUp, ListPlus, X, ExternalLink, ArrowRight } from 'lucide-react';
+import {
+  Star,
+  Plus,
+  ChevronDown,
+  ChevronUp,
+  ListPlus,
+  X,
+  ExternalLink,
+  ArrowRight,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { GlassCard } from '@/components/shared/glass-card';
 import { Button } from '@/components/ui/button';
@@ -109,7 +118,7 @@ export function WatchlistPanel({
         {/* header */}
         <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
           <div className="flex items-center gap-2">
-            <Star className="h-4 w-4 text-primary" />
+            <Star className="h-4 w-4 text-muted-foreground" />
             <h2 className="text-sm font-semibold">Watchlist</h2>
           </div>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -169,8 +178,8 @@ export function WatchlistPanel({
         {/* list */}
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-              <ListPlus className="h-6 w-6 text-primary" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-muted/40">
+              <ListPlus className="h-5 w-5 text-muted-foreground" aria-hidden />
             </div>
             <div>
               <p className="text-sm font-semibold">Your watchlist is empty.</p>
@@ -263,7 +272,7 @@ export function WatchlistPanel({
                           rel="noopener noreferrer"
                           className="flex items-center gap-1 text-xs text-primary hover:underline"
                         >
-                          <ExternalLink className="h-3 w-3" /> Chart on TradingView
+                          <ExternalLink className="h-3.5 w-3.5" /> Chart on TradingView
                         </a>
                       </div>
                     )}

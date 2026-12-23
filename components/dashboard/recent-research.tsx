@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { ArrowRight, Plus, Sparkles } from 'lucide-react';
+import { ArrowRight, Plus, FileSearch } from 'lucide-react';
 import { GlassCard } from '@/components/shared/glass-card';
 import { AnalysisCard } from '@/components/shared/analysis-card';
 import { Button } from '@/components/ui/button';
@@ -59,8 +59,8 @@ export function RecentResearch({
           transition={{ duration: 0.3 }}
         >
           <GlassCard className="flex flex-col items-center justify-center gap-4 p-12 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-              <Plus className="h-7 w-7 text-primary" />
+            <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-border bg-muted/40">
+              <FileSearch className="h-6 w-6 text-muted-foreground" aria-hidden />
             </div>
             <div>
               <h3 className="font-semibold">No research yet</h3>
@@ -70,7 +70,7 @@ export function RecentResearch({
             </div>
             <Button asChild>
               <Link href="/new-analysis">
-                <Sparkles className="mr-2 h-4 w-4" /> Start research
+                <Plus className="mr-2 h-4 w-4" /> Start research
               </Link>
             </Button>
           </GlassCard>

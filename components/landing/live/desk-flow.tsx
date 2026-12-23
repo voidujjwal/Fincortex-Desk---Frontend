@@ -13,7 +13,6 @@ import {
   Briefcase,
   CandlestickChart,
   Check,
-  Flame,
   Gavel,
   Landmark,
   MessagesSquare,
@@ -25,6 +24,7 @@ import {
   TrendingDown,
   TrendingUp,
   type LucideIcon,
+  ChevronsUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { decisionLabel, type Stance } from "@/lib/landing-data";
@@ -158,7 +158,7 @@ const STAGES: Stage[] = [
         id: "aggressive",
         name: "Aggressive analyst",
         short: "Aggressive",
-        icon: Flame,
+        icon: ChevronsUp,
         reads: "The trader’s proposal and the other two risk views.",
         hands: "The argument for taking more of the upside.",
         model: "Your quick-thinking model",
@@ -238,7 +238,7 @@ function AnalystsPicture({ play, still }: { play: boolean; still: boolean }) {
             transition={{ delay: play ? 0.85 + i * 0.75 : 0, duration: 0.2 }}
             className="text-brand-soft"
           >
-            <Check className="h-3 w-3" />
+            <Check className="h-3.5 w-3.5" />
           </motion.span>
         </div>
       ))}
@@ -271,7 +271,7 @@ function ResearchPicture({ play, still }: { play: boolean; still: boolean }) {
         transition={{ delay: play ? 2.5 : 0, duration: 0.3, ease: EASE }}
         className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground"
       >
-        <Gavel className="h-3 w-3 text-foreground/80" /> Manager rules, plan written
+        <Gavel className="h-3.5 w-3.5 text-foreground/80" /> Manager rules, plan written
       </motion.div>
     </div>
   );
@@ -607,7 +607,7 @@ export function DeskFlow({ call }: { call: DeskCall }) {
                         isActive || done ? "bg-brand text-background" : "bg-muted text-muted-foreground",
                       )}
                     >
-                      {done ? <Check className="h-3 w-3" /> : i + 1}
+                      {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
                     </span>
                     <p className={cn("text-sm transition-colors", isActive ? "text-foreground" : "text-muted-foreground")}>
                       {s.name}

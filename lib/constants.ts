@@ -40,7 +40,7 @@ export const AGENT_CONFIG: Record<
   },
   social: {
     label: 'Social Analyst',
-    icon: 'MessageSquare',
+    icon: 'MessagesSquare',
     color: 'chart-4',
     description: 'Reddit, X, and social sentiment trends',
   },
@@ -64,7 +64,7 @@ export const AGENT_CONFIG: Record<
   },
   trader: {
     label: 'Trader Agent',
-    icon: 'Crosshair',
+    icon: 'ArrowLeftRight',
     color: 'primary',
     description: 'Final trade recommendation',
   },
@@ -131,7 +131,7 @@ export const RISK_STYLES: Record<
 
 export const NAV_ITEMS = [
   { href: '/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
-  { href: '/new-analysis', label: 'New Research', icon: 'Sparkles' },
+  { href: '/new-analysis', label: 'New Research', icon: 'FilePlus2' },
   { href: '/history', label: 'History', icon: 'History' },
   { href: '/settings', label: 'Settings', icon: 'Settings' },
   { href: '/profile', label: 'Profile', icon: 'User' },

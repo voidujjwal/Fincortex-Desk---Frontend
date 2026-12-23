@@ -14,10 +14,11 @@ import {
   User,
   Settings,
   ChevronDown,
-  Activity,
   LayoutDashboard,
   History,
+  FilePlus2,
 } from 'lucide-react';
+import { BrandMark } from '@/components/shared/brand-mark';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -37,29 +38,9 @@ import { RunNotifications } from '@/components/layout/run-notifications';
 
 const TOP_NAV = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/new-analysis', label: 'New Research', icon: SparklesIcon },
+  { href: '/new-analysis', label: 'New Research', icon: FilePlus2 },
   { href: '/history', label: 'History', icon: History },
 ];
-
-function SparklesIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
-      <path d="M20 3v4" />
-      <path d="M22 5h-4" />
-      <path d="M4 17v2" />
-      <path d="M5 18H3" />
-    </svg>
-  );
-}
 
 const NAV = [
   ...TOP_NAV,
@@ -115,9 +96,7 @@ export function TopNavbar() {
 
           {/* brand */}
           <Link href="/dashboard" className="hidden items-center gap-2.5 sm:flex">
-            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-chart-4 shadow-lg shadow-primary/30">
-              <Activity className="h-5 w-5 text-white" />
-            </div>
+            <BrandMark className="h-8 w-8" />
             <span className="text-base font-bold tracking-tight">
               FinCortex <span className="text-primary">Desk</span>
             </span>
@@ -271,8 +250,11 @@ export function MobileNav() {
           document.querySelector<HTMLButtonElement>('[data-mobile-menu-trigger]')?.focus();
         }}
       >
-        <SheetTitle className="flex h-16 items-center border-b border-border px-4 text-base font-bold">
-          FinCortex <span className="ml-1 text-primary">Desk</span>
+        <SheetTitle className="flex h-16 items-center gap-2.5 border-b border-border px-4 text-base font-bold">
+          <BrandMark />
+          <span>
+            FinCortex <span className="text-primary">Desk</span>
+          </span>
         </SheetTitle>
         <SheetDescription className="sr-only">Main navigation</SheetDescription>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-1 p-3">

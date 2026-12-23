@@ -99,7 +99,7 @@ export function TradingViewWidget({
       {/* header */}
       <div className="flex items-center justify-between border-b border-border/60 px-3 py-2">
         <div className="flex items-center gap-2">
-          <BarChart3 className="h-4 w-4 text-primary" />
+          <BarChart3 className="h-4 w-4 text-muted-foreground" />
           <span className="text-sm font-semibold font-mono">{ticker}</span>
           <span className="text-xs text-muted-foreground">{market}</span>
         </div>

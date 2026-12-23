@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTheme } from 'next-themes';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Menu, Moon, Plus, Sun, X } from 'lucide-react';
+import { BrandMark } from '@/components/shared/brand-mark';
 import { cn } from '@/lib/utils';
 import { useLandingData, formatRuntime, type LandingPayload } from '@/lib/landing-data';
 import { MarketConsole, MarketConsoleOffline, MarketConsoleSkeleton } from '@/components/landing/live/market-console';
@@ -44,7 +45,7 @@ const FAQS = [
   },
   {
     q: 'Which AI models can I use?',
-    a: 'Free runs use NVIDIA Nemotron Nano for every agent at shallow depth. On Pro you can choose a model per agent from OpenAI, Anthropic, Google, xAI, NVIDIA and OpenRouter, or run open models locally through Ollama. Each agent really runs on the model you pick, even when one run mixes providers, and the report shows which model each agent used.',
+    a: 'Free runs use one of two free models, NVIDIA Nemotron 3.5 Super or Nemotron 3.5 Lightning, at shallow depth. On Pro you can choose a model per agent from OpenAI, Anthropic, Google, xAI, NVIDIA and OpenRouter, or run open models locally through Ollama. Each agent really runs on the model you pick, even when one run mixes providers, and the report shows which model each agent used.',
   },
   {
     q: 'What if an agent doesn’t give a number?',
@@ -76,17 +77,7 @@ type Landing = {
 function Logo() {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <svg viewBox="0 0 28 28" className="h-7 w-7" aria-hidden>
-        <rect width="28" height="28" rx="7" className="fill-foreground" />
-        <path
-          d="M6.5 18.5 11 13l3.5 3.5L21.5 9"
-          fill="none"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="stroke-background"
-        />
-      </svg>
+      <BrandMark />
       <span className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">FinCortex Desk</span>
     </span>
   );

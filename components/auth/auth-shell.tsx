@@ -1,7 +1,8 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Activity, TrendingUp, TrendingDown, Bot } from 'lucide-react';
+import { Clock, Users, ShieldCheck } from 'lucide-react';
+import { BrandMark } from '@/components/shared/brand-mark';
 
 export function AuthShell({
   title,
@@ -28,13 +29,7 @@ export function AuthShell({
         {/* logo */}
         <div className="mb-8 flex flex-col items-center text-center">
           <a href="/" className="group flex items-center gap-2.5">
-            <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-chart-4 shadow-lg shadow-primary/30">
-              <Activity className="h-6 w-6 text-white" />
-              <div className="absolute -right-1 -top-1 flex h-3 w-3 items-center justify-center">
-                <span className="absolute h-3 w-3 animate-ping rounded-full bg-success/60" />
-                <span className="h-2 w-2 rounded-full bg-success" />
-              </div>
-            </div>
+            <BrandMark className="h-10 w-10" />
             <div className="flex flex-col">
               <span className="text-lg font-bold tracking-tight">
                 FinCortex <span className="text-primary">Desk</span>
@@ -53,13 +48,13 @@ export function AuthShell({
 
         <div className="mt-6 flex items-center justify-center gap-6 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <TrendingUp className="h-3.5 w-3.5 text-success" /> Real-time
+            <Clock className="h-3.5 w-3.5" aria-hidden /> Real-time
           </span>
           <span className="flex items-center gap-1.5">
-            <Bot className="h-3.5 w-3.5 text-primary" /> Multi-agent
+            <Users className="h-3.5 w-3.5" aria-hidden /> Multi-agent
           </span>
           <span className="flex items-center gap-1.5">
-            <TrendingDown className="h-3.5 w-3.5 text-destructive" /> Risk-aware
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> Risk-aware
           </span>
         </div>
       </motion.div>

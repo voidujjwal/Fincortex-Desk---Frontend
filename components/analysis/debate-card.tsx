@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { TrendingUp, TrendingDown, Trophy, Minus, MessagesSquare } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, MessagesSquare, Check, Gavel } from 'lucide-react';
 import { GlassCard } from '@/components/shared/glass-card';
 import { Markdown } from '@/components/shared/markdown';
 import { StatusBadge } from '@/components/shared/status-badge';
@@ -77,7 +77,7 @@ function CaseColumn({ side, which, won, onOpen }: { side?: DebateSide; which: 'b
             transition={{ duration: 0.4, delay: 0.6, ease: EASE_OUT }}
             className="flex items-center gap-1 text-xs font-medium text-foreground"
           >
-            <Trophy className="h-3.5 w-3.5" aria-hidden /> Won
+            <Check className="h-3.5 w-3.5" aria-hidden /> Won
           </motion.span>
         )}
       </div>
@@ -180,7 +180,7 @@ export function DebateCard({
               winner === 'bull' ? 'bg-success/15 text-success' : 'bg-destructive/15 text-destructive'
             )}
           >
-            <Trophy className="h-3.5 w-3.5" aria-hidden />
+            <Gavel className="h-3.5 w-3.5" aria-hidden />
             {winner === 'bull' ? 'The bull won' : 'The bear won'}
           </span>
         )}

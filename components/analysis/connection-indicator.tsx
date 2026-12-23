@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { Wifi, WifiOff, RefreshCw, Activity } from 'lucide-react';
+import { Wifi, WifiOff, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { StreamConnection } from '@/lib/types';
 
@@ -67,7 +67,7 @@ export function ConnectionIndicator({
           onClick={onRetry}
           className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/60"
         >
-          <Activity className="h-3 w-3" aria-hidden /> Reconnect
+          <RefreshCw className="h-3.5 w-3.5" aria-hidden /> Reconnect
         </button>
       )}
     </div>

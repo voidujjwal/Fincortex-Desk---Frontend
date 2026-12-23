@@ -644,7 +644,7 @@ export default function NewAnalysisPage() {
                           active ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/60'
                         )}
                       >
-                        {active && <Check className="h-3 w-3" />}
+                        {active && <Check className="h-3.5 w-3.5" />}
                       </span>
                       <span className="min-w-0">
                         <span className="block text-sm font-medium text-foreground">{a.label}</span>
@@ -701,7 +701,7 @@ export default function NewAnalysisPage() {
                       <span className={cn('text-sm font-medium', locked && 'text-muted-foreground')}>{d.label}</span>
                       {locked ? (
                         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                          <Lock aria-hidden className="h-3 w-3" /> Pro
+                          <Lock aria-hidden className="h-3.5 w-3.5" /> Pro
                         </span>
                       ) : (
                         <span className="text-xs tabular-nums text-muted-foreground">

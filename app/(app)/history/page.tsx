@@ -10,8 +10,6 @@ import {
   ArrowUp,
   ArrowDown,
   Trash2,
-  Clock,
-  Cpu,
   History as HistoryIcon,
   Loader2,
 } from 'lucide-react';
@@ -192,11 +190,11 @@ export default function HistoryPage() {
   }
 
   function SortIcon({ k }: { k: SortKey }) {
-    if (sortKey !== k) return <ArrowUpDown className="ml-1 inline h-3 w-3 opacity-40" />;
+    if (sortKey !== k) return <ArrowUpDown className="ml-1 inline h-3.5 w-3.5 opacity-40" />;
     return sortDir === 'asc' ? (
-      <ArrowUp className="ml-1 inline h-3 w-3" />
+      <ArrowUp className="ml-1 inline h-3.5 w-3.5" />
     ) : (
-      <ArrowDown className="ml-1 inline h-3 w-3" />
+      <ArrowDown className="ml-1 inline h-3.5 w-3.5" />
     );
   }
 
@@ -218,7 +216,7 @@ export default function HistoryPage() {
         className="mb-6"
       >
         <div className="flex items-center gap-2">
-          <HistoryIcon className="h-5 w-5 text-primary" />
+          <HistoryIcon className="h-5 w-5 text-muted-foreground" />
           <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Research History</h1>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -382,7 +380,6 @@ export default function HistoryPage() {
                     <TableCell className="hidden md:table-cell">
                       <Link href={`/analysis/${row.id}`} className="block">
                         <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <Cpu className="h-3 w-3" />
                           {(row.models_used || []).slice(0, 2).join(', ')}
                           {(row.models_used || []).length > 2 && '…'}
                         </span>
@@ -391,7 +388,6 @@ export default function HistoryPage() {
                     <TableCell>
                       <Link href={`/analysis/${row.id}`} className="block text-sm text-muted-foreground">
                         <span className="flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
                           {formatDuration(row.duration_ms)}
                         </span>
                       </Link>

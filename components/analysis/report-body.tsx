@@ -94,7 +94,7 @@ export function ReportBody({
               onClick={() => setFollow(true)}
               className="absolute bottom-3 right-4 flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <ArrowDown className="h-3 w-3" aria-hidden /> Jump to live
+              <ArrowDown className="h-3.5 w-3.5" aria-hidden /> Jump to live
             </motion.button>
           )}
         </AnimatePresence>
