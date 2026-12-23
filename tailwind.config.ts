@@ -10,10 +10,12 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // -ext first: it is limited to its own characters, and the main font's
+      // system fallback would otherwise claim them.
       fontFamily: {
-        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
-        mono: ['var(--font-mono)', 'monospace'],
-        display: ['var(--font-display)', 'Georgia', 'serif'],
+        sans: ['var(--font-sans-ext)', 'var(--font-sans)', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-mono-ext)', 'var(--font-mono)', 'monospace'],
+        display: ['var(--font-display-ext)', 'var(--font-display)', 'Georgia', 'serif'],
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
