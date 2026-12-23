@@ -18,7 +18,7 @@ const PLANS = [
     points: [
       '4 research runs a day',
       'Shallow depth',
-      'NVIDIA Nemotron 3 Nano for every agent',
+      'Two free models: NVIDIA Nemotron 3.5 Super and Lightning',
       'Full report, debate and history for every run',
     ],
   },

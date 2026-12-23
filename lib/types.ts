@@ -21,11 +21,16 @@ export interface ModelOption {
   id: string;
   label: string;
   provider: string;
+  /** 'free' models are the only ones the Free plan may use. */
+  tier?: 'free' | 'pro';
 }
 
 export interface ModelsResponse {
   models?: ModelOption[];
-  [agent: string]: ModelOption[] | undefined;
+  /** Ids of the models the Free plan includes. */
+  free_models?: string[];
+  defaults?: { quick_think_llm: string; deep_think_llm: string };
+  [agent: string]: ModelOption[] | string[] | { quick_think_llm: string; deep_think_llm: string } | undefined;
 }
 
 export interface ModelSelection {
@@ -153,6 +158,35 @@ export interface AnalysisRow {
   created_at: string;
   updated_at: string;
   completed_at: string | null;
+  /** Bull and bear researchers' stated conviction (0-100), from the verdict. */
+  bull_score?: number | null;
+  bear_score?: number | null;
+  /** Which side the research manager said won the debate. */
+  debate_winner?: 'bull' | 'bear' | 'tie' | null;
+}
+
+/** How the desk's past calls played out, from GET /api/learning. */
+export interface LearningSummary {
+  enabled: boolean;
+  holding_days: number;
+  scored_calls: number;
+  lessons: number;
+  /** Share of directional (non-Hold) scored calls that made money; null if none yet. */
+  hit_rate: number | null;
+  avg_position_return_pct: number | null;
+  /** Newest scored calls first. Returns are percentages over the holding period. */
+  recent?: ScoredCall[];
+}
+
+export interface ScoredCall {
+  id: string;
+  ticker: string;
+  analysis_date: string;
+  decision: string | null;
+  outcome_return_pct: number | null;
+  outcome_position_return_pct: number | null;
+  outcome_benchmark_return_pct: number | null;
+  outcome_exit_date: string | null;
 }
 
 export interface Profile {

@@ -1,4 +1,5 @@
 import type {
+  LearningSummary,
   Analysis,
   AnalysisRow,
   ModelsResponse,
@@ -49,6 +50,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   async getModels(): Promise<ModelsResponse> {
     return request('/api/models');
+  },
+
+  async getLearning(): Promise<LearningSummary> {
+    return request('/api/learning');
   },
 
   async getUsage(): Promise<{ used_today: number; remaining: number | null; daily_limit: number | null }> {
