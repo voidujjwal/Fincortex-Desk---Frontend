@@ -1,365 +1,263 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  TrendingUp,
-  TrendingDown,
-  Trophy,
-  Minus,
-  Expand,
-  Minimize2,
-  MessagesSquare,
-  FileText,
-} from 'lucide-react';
+import { TrendingUp, TrendingDown, Trophy, Minus, MessagesSquare } from 'lucide-react';
 import { GlassCard } from '@/components/shared/glass-card';
 import { Markdown } from '@/components/shared/markdown';
 import { StatusBadge } from '@/components/shared/status-badge';
-import { Progress } from '@/components/ui/progress';
-import { Button } from '@/components/ui/button';
+import { EASE_OUT, GrowBar } from '@/components/shared/motion';
+import { ReportBody } from '@/components/analysis/report-body';
 import { buildDebateThread, type DebateTurn } from '@/lib/debate-parser';
 import { cn } from '@/lib/utils';
-import type { DebateOutput } from '@/lib/types';
+import type { AgentOutput, DebateOutput, DebateSide } from '@/lib/types';
 
 type Tab = 'conversation' | 'bull' | 'bear';
 
-function DebateBubble({
-  turn,
-  highlight,
-}: {
-  turn: DebateTurn;
-  highlight?: boolean;
-}) {
+function DebateBubble({ turn, index }: { turn: DebateTurn; index: number }) {
   const isBull = turn.speaker === 'Bull';
+  const Icon = isBull ? TrendingUp : TrendingDown;
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={cn('flex gap-2.5', isBull ? 'justify-start' : 'justify-end')}
+      initial={{ opacity: 0, x: isBull ? -12 : 12 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.22, delay: Math.min(index, 8) * 0.06, ease: EASE_OUT }}
+      className={cn('flex gap-2.5', isBull ? 'justify-start' : 'flex-row-reverse')}
     >
       <div
         className={cn(
-          'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold',
-          isBull
-            ? 'bg-success/15 text-success'
-            : 'bg-destructive/15 text-destructive'
+          'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
+          isBull ? 'bg-success/15 text-success' : 'bg-destructive/15 text-destructive'
         )}
+        aria-hidden
       >
-        {isBull ? 'B' : 'R'}
+        <Icon className="h-4 w-4" />
       </div>
       <div
         className={cn(
           'max-w-[85%] rounded-2xl border px-3.5 py-2.5',
-          isBull
-            ? 'border-success/25 bg-success/[0.06]'
-            : 'border-destructive/25 bg-destructive/[0.06]'
+          isBull ? 'border-success/25 bg-success/[0.06]' : 'border-destructive/25 bg-destructive/[0.06]'
         )}
       >
-        <div
-          className={cn(
-            'mb-1 text-[10px] font-semibold uppercase tracking-wide',
-            isBull ? 'text-success' : 'text-destructive'
-          )}
-        >
-          {isBull ? 'Bull Agent' : 'Bear Agent'}
+        <div className={cn('mb-1 text-xs font-semibold', isBull ? 'text-success' : 'text-destructive')}>
+          {isBull ? 'Bull' : 'Bear'}
           {turn.side === 'bull' && !isBull && (
-            <span className="ml-1.5 normal-case text-muted-foreground">
-              (objection quoted by bull)
-            </span>
+            <span className="ml-1.5 font-normal text-muted-foreground">quoted by the bull</span>
           )}
           {turn.side === 'bear' && isBull && (
-            <span className="ml-1.5 normal-case text-muted-foreground">
-              (claim quoted by bear)
-            </span>
+            <span className="ml-1.5 font-normal text-muted-foreground">quoted by the bear</span>
           )}
         </div>
-        <Markdown
-          content={turn.text}
-          className={cn('text-sm leading-relaxed', highlight && 'ring-1 ring-ring/30')}
-        />
+        <Markdown content={turn.text} className="text-sm leading-relaxed" />
       </div>
     </motion.div>
   );
 }
 
-function DebateThread({
-  turns,
-  header,
-}: {
-  turns: DebateTurn[];
-  header?: string;
-}) {
-  if (turns.length === 0) {
-    return (
-      <p className="px-4 py-6 text-sm text-muted-foreground">
-        No back-and-forth statements detected in this report yet.
-      </p>
-    );
-  }
+/** One side's case at a glance: conviction and its strongest points. */
+function CaseColumn({ side, which, won, onOpen }: { side?: DebateSide; which: 'bull' | 'bear'; won: boolean; onOpen: () => void }) {
+  const isBull = which === 'bull';
+  const Icon = isBull ? TrendingUp : TrendingDown;
+  const points = (side?.arguments || []).slice(0, 3);
   return (
-    <div className="space-y-4">
-      {header && (
-        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          <span className="h-px w-6 bg-border" />
-          {header}
+    <div
+      className={cn(
+        'rounded-xl border p-4 transition-colors',
+        won ? (isBull ? 'border-success/40' : 'border-destructive/40') : 'border-border/60'
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className={cn('flex items-center gap-1.5 text-sm font-semibold', isBull ? 'text-success' : 'text-destructive')}>
+          <Icon className="h-4 w-4" aria-hidden /> {isBull ? 'The bull case' : 'The bear case'}
+        </span>
+        {won && (
+          <motion.span
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: [0.8, 1.08, 1], opacity: 1 }}
+            transition={{ duration: 0.4, delay: 0.6, ease: EASE_OUT }}
+            className="flex items-center gap-1 text-xs font-medium text-foreground"
+          >
+            <Trophy className="h-3.5 w-3.5" aria-hidden /> Won
+          </motion.span>
+        )}
+      </div>
+      {side?.confidence != null && (
+        <div className="mt-3">
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>Conviction</span>
+            <span className="font-medium tabular-nums text-foreground">{side.confidence}%</span>
+          </div>
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+            <GrowBar pct={side.confidence} className={cn('block h-full rounded-full', isBull ? 'bg-success' : 'bg-destructive')} />
+          </div>
         </div>
       )}
-      {turns.map((turn) => (
-        <DebateBubble key={turn.id} turn={turn} />
-      ))}
+      {points.length > 0 ? (
+        <ul className="mt-3 space-y-2">
+          {points.map((p, i) => (
+            <li key={i} className="flex gap-2 text-sm leading-snug">
+              <span className={cn('mt-2 h-1 w-1 shrink-0 rounded-full', isBull ? 'bg-success' : 'bg-destructive')} aria-hidden />
+              <span className="line-clamp-3">{p.replace(/\*\*/g, '')}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <button
+        type="button"
+        onClick={onOpen}
+        className="mt-3 rounded text-sm font-medium text-primary hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Read the {isBull ? 'bull' : 'bear'}&rsquo;s full argument
+      </button>
     </div>
   );
 }
 
-export function DebateCard({ debate }: { debate: DebateOutput | null }) {
+function SideReport({
+  side,
+  live,
+  which,
+}: {
+  side?: DebateSide;
+  live?: AgentOutput;
+  which: 'bull' | 'bear';
+}) {
+  const status = side?.status || live?.status || 'idle';
+  const running = !side && (status === 'running' || status === 'connecting');
+  return (
+    <div className="-mx-4">
+      <div className="flex items-center justify-between px-4 pb-1">
+        <span className="text-xs text-muted-foreground">{side?.model || live?.model || ''}</span>
+        <StatusBadge status={status} pulse={running} />
+      </div>
+      <ReportBody
+        content={side?.content || live?.content || ''}
+        running={running}
+        clampPx={420}
+        empty={which === 'bull' ? 'The bull speaks once the analysts finish.' : 'The bear answers the bull.'}
+      />
+    </div>
+  );
+}
+
+export function DebateCard({
+  debate,
+  liveBull,
+  liveBear,
+}: {
+  debate: DebateOutput | null;
+  /** Streamed text while each side is still arguing. */
+  liveBull?: AgentOutput;
+  liveBear?: AgentOutput;
+}) {
   const bull = debate?.bull;
   const bear = debate?.bear;
   const winner = debate?.winner;
-  const bullWins = winner === 'bull';
-  const bearWins = winner === 'bear';
 
-  const [tab, setTab] = useState<Tab>('conversation');
-  const [maximized, setMaximized] = useState(false);
-
-  const thread = buildDebateThread(
-    bull?.content || '',
-    bear?.content || ''
-  );
+  const thread = useMemo(() => buildDebateThread(bull?.content || '', bear?.content || ''), [bull?.content, bear?.content]);
   const hasThread = thread.total > 0;
+  const arguing = !debate && (liveBull?.status === 'running' || liveBear?.status === 'running' || !!liveBull?.content);
+
+  // Open where there is something to read.
+  const [tab, setTab] = useState<Tab | null>(null);
+  const current: Tab = tab ?? (arguing ? (liveBear?.content ? 'bear' : 'bull') : 'conversation');
+
+  const tabs: { id: Tab; label: string; icon: typeof MessagesSquare }[] = [
+    { id: 'conversation', label: hasThread ? 'Exchange' : 'Both cases', icon: MessagesSquare },
+    { id: 'bull', label: 'Bull case', icon: TrendingUp },
+    { id: 'bear', label: 'Bear case', icon: TrendingDown },
+  ];
 
   return (
-    <motion.div
-      layout
-      className={cn(maximized && 'fixed inset-4 z-50')}
-    >
-      <GlassCard className="flex flex-col overflow-hidden">
-        {/* header */}
-        <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold">Research Debate</span>
-            {hasThread && (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                {thread.total} turns
-              </span>
+    <GlassCard className="flex flex-col overflow-hidden">
+      {/* who won, decided by the research manager */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
+        <h3 className="text-sm font-semibold">Research debate</h3>
+        {winner && winner !== 'tie' && (
+          <span
+            className={cn(
+              'flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
+              winner === 'bull' ? 'bg-success/15 text-success' : 'bg-destructive/15 text-destructive'
             )}
-          </div>
-          <div className="flex items-center gap-2">
-            {winner && winner !== 'tie' && (
-              <span
-                className={cn(
-                  'flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
-                  bullWins
-                    ? 'bg-success/15 text-success'
-                    : 'bg-destructive/15 text-destructive'
-                )}
-              >
-                <Trophy className="h-3.5 w-3.5" />
-                {bullWins ? 'Bull wins' : 'Bear wins'}
-              </span>
-            )}
-            {winner === 'tie' && (
-              <span className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                <Minus className="h-3.5 w-3.5" /> Tie
-              </span>
-            )}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => setMaximized((m) => !m)}
-              title={maximized ? 'Minimize debate' : 'Enlarge debate'}
-            >
-              {maximized ? (
-                <Minimize2 className="h-3.5 w-3.5" />
-              ) : (
-                <Expand className="h-3.5 w-3.5" />
-              )}
-            </Button>
-          </div>
+          >
+            <Trophy className="h-3.5 w-3.5" aria-hidden />
+            {winner === 'bull' ? 'The bull won' : 'The bear won'}
+          </span>
+        )}
+        {winner === 'tie' && (
+          <span className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+            <Minus className="h-3.5 w-3.5" aria-hidden /> Split decision
+          </span>
+        )}
+      </div>
+
+      {debate?.summary && (
+        <div className="border-b border-border/60 px-4 py-3">
+          <p className="max-w-[68ch] text-sm leading-relaxed">
+            <span className="font-medium">The research manager&rsquo;s ruling: </span>
+            {debate.summary}
+          </p>
         </div>
+      )}
 
-        {/* tabs */}
-        <div className="flex items-center gap-1 border-b border-border/60 px-3 py-2">
-          {(
-            [
-              { id: 'conversation', label: 'Conversation', icon: MessagesSquare },
-              { id: 'bull', label: 'Bull Report', icon: TrendingUp },
-              { id: 'bear', label: 'Bear Report', icon: TrendingDown },
-            ] as { id: Tab; label: string; icon: typeof FileText }[]
-          ).map((t) => (
-            <Button
-              key={t.id}
-              variant="ghost"
-              size="sm"
-              className={cn(
-                'gap-1.5 text-xs',
-                tab === t.id && 'bg-muted text-foreground'
-              )}
-              onClick={() => setTab(t.id)}
-            >
-              <t.icon className="h-3.5 w-3.5" />
-              {t.label}
-            </Button>
-          ))}
-        </div>
-
-        {/* body */}
-        <div
-          className={cn(
-            'scrollbar-thin overflow-y-auto',
-            maximized ? 'max-h-[calc(100vh-160px)]' : 'max-h-[540px]',
-            'p-4'
-          )}
-        >
-          <AnimatePresence mode="wait">
-            {tab === 'conversation' && (
-              <motion.div
-                key="conversation"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="space-y-6"
-              >
-                {bullWins && (
-                  <div className="rounded-xl bg-success/10 px-3 py-2 text-xs text-success">
-                    The bull won the debate — the research manager sided with the
-                    bull case.
-                  </div>
-                )}
-                {bearWins && (
-                  <div className="rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                    The bear won the debate — the research manager sided with the
-                    bear case.
-                  </div>
-                )}
-                {!hasThread ? (
-                  <p className="text-sm text-muted-foreground">
-                    {bull?.status === 'running' || bear?.status === 'running'
-                      ? 'Waiting for debate statements…'
-                      : 'No debate statements yet.'}
-                  </p>
-                ) : (
-                  <>
-                    <DebateThread
-                      turns={thread.bullTurns}
-                      header="Bull's report — claims & replies to bear's objections"
-                    />
-                    <DebateThread
-                      turns={thread.bearTurns}
-                      header="Bear's report — rebuttals to bull's claims"
-                    />
-                  </>
-                )}
-              </motion.div>
+      <div role="tablist" aria-label="Debate views" className="flex items-center gap-1 border-b border-border/60 px-3 py-2">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            type="button"
+            aria-selected={current === t.id}
+            onClick={() => setTab(t.id)}
+            className={cn(
+              'relative flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              current === t.id && 'text-foreground'
             )}
-
-            {tab === 'bull' && (
-              <motion.div
-                key="bull"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-success/15">
-                      <TrendingUp className="h-4 w-4 text-success" />
-                    </div>
-                    <div>
-                      <span className="text-sm font-semibold">Bull Case</span>
-                      {bull?.model && (
-                        <span className="ml-2 text-[11px] text-muted-foreground">
-                          {bull.model}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <StatusBadge
-                    status={bull?.status || 'idle'}
-                    pulse={bull?.status === 'running'}
-                  />
-                </div>
-                {bull?.confidence != null && (
-                  <div className="mb-3">
-                    <div className="flex justify-between text-[10px] text-muted-foreground">
-                      <span>Conviction</span>
-                      <span>{bull.confidence}%</span>
-                    </div>
-                    <Progress value={bull.confidence} className="mt-1 h-1" />
-                  </div>
-                )}
-                {bull?.content ? (
-                  <Markdown content={bull.content} />
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Waiting for bull arguments…
-                  </p>
-                )}
-              </motion.div>
+          >
+            {current === t.id && (
+              <motion.span
+                layoutId="debate-tab"
+                className="absolute inset-0 rounded-md bg-muted"
+                transition={{ duration: 0.2, ease: EASE_OUT }}
+                aria-hidden
+              />
             )}
+            <t.icon className="relative h-3.5 w-3.5" aria-hidden />
+            <span className="relative">{t.label}</span>
+          </button>
+        ))}
+      </div>
 
-            {tab === 'bear' && (
-              <motion.div
-                key="bear"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-destructive/15">
-                      <TrendingDown className="h-4 w-4 text-destructive" />
-                    </div>
-                    <div>
-                      <span className="text-sm font-semibold">Bear Case</span>
-                      {bear?.model && (
-                        <span className="ml-2 text-[11px] text-muted-foreground">
-                          {bear.model}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <StatusBadge
-                    status={bear?.status || 'idle'}
-                    pulse={bear?.status === 'running'}
-                  />
-                </div>
-                {bear?.confidence != null && (
-                  <div className="mb-3">
-                    <div className="flex justify-between text-[10px] text-muted-foreground">
-                      <span>Conviction</span>
-                      <span>{bear.confidence}%</span>
-                    </div>
-                    <Progress value={bear.confidence} className="mt-1 h-1" />
-                  </div>
-                )}
-                {bear?.content ? (
-                  <Markdown content={bear.content} />
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Waiting for bear arguments…
-                  </p>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* summary */}
-        {debate?.summary && (
+      <div className="p-4" role="tabpanel">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
+            key={current}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="border-t border-border/60 bg-muted/20 p-4"
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
           >
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <FileText className="h-3.5 w-3.5" /> Debate Summary
-            </div>
-            <p className="mt-1 text-sm">{debate.summary}</p>
+            {current === 'conversation' &&
+              (hasThread ? (
+                <div className="scrollbar-thin max-h-[560px] space-y-4 overflow-y-auto pr-1">
+                  {[...thread.bullTurns, ...thread.bearTurns].map((turn, i) => (
+                    <DebateBubble key={turn.id} turn={turn} index={i} />
+                  ))}
+                </div>
+              ) : debate ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <CaseColumn side={bull} which="bull" won={winner === 'bull'} onOpen={() => setTab('bull')} />
+                  <CaseColumn side={bear} which="bear" won={winner === 'bear'} onOpen={() => setTab('bear')} />
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {arguing ? 'The two sides are still arguing. Follow along in the Bull case and Bear case tabs.' : 'The debate starts once all the analysts have reported.'}
+                </p>
+              ))}
+            {current === 'bull' && <SideReport side={bull} live={liveBull} which="bull" />}
+            {current === 'bear' && <SideReport side={bear} live={liveBear} which="bear" />}
           </motion.div>
-        )}
-      </GlassCard>
-    </motion.div>
+        </AnimatePresence>
+      </div>
+    </GlassCard>
   );
 }

@@ -10,7 +10,7 @@ const CONFIG: Record<
   { label: string; icon: React.ElementType; color: string; pulse: boolean }
 > = {
   connecting: { label: 'Connecting', icon: RefreshCw, color: 'text-warning', pulse: true },
-  connected: { label: 'Connected', icon: Wifi, color: 'text-success', pulse: true },
+  connected: { label: 'Live', icon: Wifi, color: 'text-success', pulse: false },
   disconnected: { label: 'Disconnected', icon: WifiOff, color: 'text-muted-foreground', pulse: false },
   reconnecting: { label: 'Reconnecting', icon: RefreshCw, color: 'text-warning', pulse: true },
 };
@@ -27,7 +27,7 @@ export function ConnectionIndicator({
   const cfg = CONFIG[connection];
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2" role="status">
       {/* heartbeat */}
       <AnimatePresence>
         {connection === 'connected' && (
@@ -44,7 +44,6 @@ export function ConnectionIndicator({
               transition={{ duration: 0.4 }}
               className="h-1.5 w-1.5 rounded-full bg-success"
             />
-            <span className="text-[10px] text-muted-foreground">live</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -59,7 +58,7 @@ export function ConnectionIndicator({
           cfg.color
         )}
       >
-        <cfg.icon className={cn('h-3.5 w-3.5', cfg.pulse && 'animate-spin')} />
+        <cfg.icon aria-hidden className={cn('h-3.5 w-3.5', cfg.pulse && 'motion-safe:animate-spin')} />
         {cfg.label}
       </span>
 
@@ -68,7 +67,7 @@ export function ConnectionIndicator({
           onClick={onRetry}
           className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/60"
         >
-          <Activity className="h-3 w-3" /> Retry
+          <Activity className="h-3 w-3" aria-hidden /> Reconnect
         </button>
       )}
     </div>
