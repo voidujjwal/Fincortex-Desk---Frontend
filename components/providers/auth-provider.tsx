@@ -6,6 +6,9 @@ import { getSupabase } from '@/lib/supabase-singleton';
 
 const DEMO_KEY = 'fincortex-desk-demo-user';
 const DEMO_COOKIE = 'ta-demo-session';
+// Fired when a demo session starts or ends, so the mounted AuthProvider picks it up
+// without a page reload.
+const DEMO_EVENT = 'fincortex-demo-session-change';
 
 export interface DemoUser {
   id: string;
@@ -53,6 +56,7 @@ export function startDemoSession() {
     localStorage.setItem(DEMO_KEY, JSON.stringify(demo));
   }
   setDemoCookie();
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(DEMO_EVENT));
 }
 
 export function clearDemoSession() {
@@ -60,6 +64,7 @@ export function clearDemoSession() {
     localStorage.removeItem(DEMO_KEY);
   }
   clearDemoCookie();
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(DEMO_EVENT));
 }
 
 interface AuthContextValue {
@@ -88,6 +93,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   // Guard against React StrictMode double-invoking the effect
   const initialized = useRef(false);
+
+  // Follow demo sessions started or ended after mount (e.g. "Explore Demo" on /login).
+  useEffect(() => {
+    function sync() {
+      setDemoUser(getDemoUser());
+      setLoading(false);
+    }
+    window.addEventListener(DEMO_EVENT, sync);
+    return () => window.removeEventListener(DEMO_EVENT, sync);
+  }, []);
 
   useEffect(() => {
     if (initialized.current) return;

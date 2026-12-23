@@ -84,7 +84,22 @@ const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
   running: { label: 'Running', cls: 'bg-primary/10 text-primary' },
   completed: { label: 'Completed', cls: 'bg-success/10 text-success' },
   failed: { label: 'Failed', cls: 'bg-destructive/10 text-destructive' },
+  canceled: { label: 'Canceled', cls: 'bg-muted/40 text-muted-foreground' },
+  stalled: { label: 'Stalled', cls: 'bg-warning/10 text-warning' },
 };
+
+/**
+ * Status to show for a run. Matches the dashboard card: a run still pending or
+ * running 30+ minutes after it started never reported back (the server stops runs
+ * at 15 minutes), so it is shown as stalled.
+ */
+function displayStatus(a: Pick<AnalysisRow, 'status' | 'created_at'>): string {
+  if (a.status === 'pending' || a.status === 'running') {
+    const ageMin = (Date.now() - new Date(a.created_at).getTime()) / 60000;
+    if (ageMin > 30) return 'stalled';
+  }
+  return a.status;
+}
 
 export default function HistoryPage() {
   const params = useSearchParams();
@@ -147,7 +162,7 @@ export default function HistoryPage() {
       );
     }
     if (statusFilter !== 'all') {
-      r = r.filter((a) => a.status === statusFilter);
+      r = r.filter((a) => displayStatus(a) === statusFilter);
     }
     r = [...r].sort((a, b) => {
       let av: string | number = a[sortKey] as string | number;
@@ -245,7 +260,9 @@ export default function HistoryPage() {
             <SelectItem value="completed">Completed</SelectItem>
             <SelectItem value="running">Running</SelectItem>
             <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="stalled">Stalled</SelectItem>
             <SelectItem value="failed">Failed</SelectItem>
+            <SelectItem value="canceled">Canceled</SelectItem>
           </SelectContent>
         </Select>
       </motion.div>
@@ -313,7 +330,7 @@ export default function HistoryPage() {
                 const style = row.decision
                   ? DECISION_STYLES[row.decision as Decision]
                   : null;
-                const st = STATUS_LABELS[row.status] || STATUS_LABELS.pending;
+                const st = STATUS_LABELS[displayStatus(row)] || STATUS_LABELS.pending;
                 return (
                   <TableRow key={row.id} className="group cursor-pointer border-border/60">
                     <TableCell>
