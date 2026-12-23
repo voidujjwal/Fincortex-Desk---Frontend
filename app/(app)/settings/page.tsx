@@ -9,12 +9,14 @@ import {
   Palette,
   Bell,
   Server,
-  Zap,
-  ScrollText,
-  FileCode,
   Keyboard,
-  Check,
-  Loader2,
+  SlidersHorizontal,
+  SunMoon,
+  BellRing,
+  Radio,
+  ArrowDownToLine,
+  Pilcrow,
+  FileDown,
 } from 'lucide-react';
 
 import { GlassCard } from '@/components/shared/glass-card';
@@ -113,7 +115,7 @@ export default function SettingsPage() {
         className="mb-6"
       >
         <div className="flex items-center gap-2">
-          <SettingsIcon className="h-5 w-5 text-primary" />
+          <SettingsIcon className="h-5 w-5 text-muted-foreground" />
           <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Settings</h1>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -130,10 +132,10 @@ export default function SettingsPage() {
       >
         <GlassCard className="p-6">
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-            <Palette className="h-4 w-4 text-primary" /> Appearance
+            <Palette className="h-4 w-4 text-muted-foreground" /> Appearance
           </h2>
           <Separator className="mb-2" />
-          <SettingRow icon={Palette} title="Theme" desc="Light, dark, or system">
+          <SettingRow icon={SunMoon} title="Theme" desc="Light, dark, or system">
             <Select
               value={theme || 'dark'}
               onValueChange={(v) => {
@@ -163,11 +165,11 @@ export default function SettingsPage() {
       >
         <GlassCard className="p-6">
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-            <Zap className="h-4 w-4 text-primary" /> Streaming & Display
+            <SlidersHorizontal className="h-4 w-4 text-muted-foreground" /> Streaming & Display
           </h2>
           <Separator className="mb-2" />
           <SettingRow
-            icon={Zap}
+            icon={Radio}
             title="Streaming Mode"
             desc="Stream agent output live instead of waiting for completion"
           >
@@ -178,7 +180,7 @@ export default function SettingsPage() {
           </SettingRow>
           <Separator />
           <SettingRow
-            icon={ScrollText}
+            icon={ArrowDownToLine}
             title="Auto Scroll"
             desc="Auto-scroll streaming panels as new content arrives"
           >
@@ -189,7 +191,7 @@ export default function SettingsPage() {
           </SettingRow>
           <Separator />
           <SettingRow
-            icon={FileCode}
+            icon={Pilcrow}
             title="Markdown Rendering"
             desc="Render agent output as formatted markdown"
           >
@@ -210,11 +212,11 @@ export default function SettingsPage() {
       >
         <GlassCard className="p-6">
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-            <Bell className="h-4 w-4 text-primary" /> Notifications & Export
+            <Bell className="h-4 w-4 text-muted-foreground" /> Notifications & Export
           </h2>
           <Separator className="mb-2" />
           <SettingRow
-            icon={Bell}
+            icon={BellRing}
             title="Notifications"
             desc="Get notified when analyses complete"
           >
@@ -225,7 +227,7 @@ export default function SettingsPage() {
           </SettingRow>
           <Separator />
           <SettingRow
-            icon={FileCode}
+            icon={FileDown}
             title="Export Format"
             desc="Default format for downloading verdicts"
           >
@@ -256,7 +258,7 @@ export default function SettingsPage() {
       >
         <GlassCard className="p-6">
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-            <Server className="h-4 w-4 text-primary" /> API Endpoint
+            <Server className="h-4 w-4 text-muted-foreground" /> API Endpoint
           </h2>
           <Separator className="mb-4" />
           <div className="space-y-2">
@@ -299,7 +301,7 @@ export default function SettingsPage() {
       >
         <GlassCard className="p-6">
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-            <Keyboard className="h-4 w-4 text-primary" /> Keyboard Shortcuts
+            <Keyboard className="h-4 w-4 text-muted-foreground" /> Keyboard Shortcuts
           </h2>
           <Separator className="mb-4" />
           <div className="grid gap-2 sm:grid-cols-2">

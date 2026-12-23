@@ -28,24 +28,19 @@ export function useNews(watchlistItems: WatchStock[]) {
   return useQuery({
     queryKey: ['news'],
     queryFn: async (): Promise<NewsFeedData> => {
-      try {
-        const data = await api.getNews(false);
-        if (
-          !isDemoMode() &&
-          data.items.length === 0 &&
-          data.interests.length === 0 &&
-          watchlistItems.length > 0
-        ) {
-          await api.syncInterests(
-            watchlistItems.map((s) => ({ ticker: s.ticker, market: s.market }))
-          );
-          return api.getNews(false);
-        }
-        return data;
-      } catch {
-        return { items: [], fetched_at: null, interests: [] };
+      // Demo accounts have no backend feed; the dashboard shows labelled samples.
+      if (isDemoMode()) return { items: [], fetched_at: null, interests: [] };
+      // Errors propagate so the feed can say it failed instead of looking empty.
+      const data = await api.getNews(false);
+      if (data.items.length === 0 && data.interests.length === 0 && watchlistItems.length > 0) {
+        await api.syncInterests(
+          watchlistItems.map((s) => ({ ticker: s.ticker, market: s.market }))
+        );
+        return api.getNews(false);
       }
+      return data;
     },
+    retry: 1,
     staleTime: NEWS_STALE_MS,
     refetchInterval: NEWS_STALE_MS,
   });

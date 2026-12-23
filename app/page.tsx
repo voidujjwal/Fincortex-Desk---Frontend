@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTheme } from 'next-themes';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Menu, Moon, Plus, Sun, X } from 'lucide-react';
+import { BrandMark } from '@/components/shared/brand-mark';
 import { cn } from '@/lib/utils';
 import { useLandingData, formatRuntime, type LandingPayload } from '@/lib/landing-data';
 import { MarketConsole, MarketConsoleOffline, MarketConsoleSkeleton } from '@/components/landing/live/market-console';
@@ -44,7 +45,7 @@ const FAQS = [
   },
   {
     q: 'Which AI models can I use?',
-    a: 'You can choose a model per agent from OpenAI, Anthropic, Google, xAI, NVIDIA and OpenRouter, or run open models locally through Ollama. Each agent really runs on the model you pick, even when one run mixes providers, and the report shows which model each agent used.',
+    a: 'Free runs use one of two free models, NVIDIA Nemotron 3.5 Super or Nemotron 3.5 Lightning, at shallow depth. On Pro you can choose a model per agent from OpenAI, Anthropic, Google, xAI, NVIDIA and OpenRouter, or run open models locally through Ollama. Each agent really runs on the model you pick, even when one run mixes providers, and the report shows which model each agent used.',
   },
   {
     q: 'What if an agent doesn’t give a number?',
@@ -76,17 +77,7 @@ type Landing = {
 function Logo() {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <svg viewBox="0 0 28 28" className="h-7 w-7" aria-hidden>
-        <rect width="28" height="28" rx="7" className="fill-foreground" />
-        <path
-          d="M6.5 18.5 11 13l3.5 3.5L21.5 9"
-          fill="none"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="stroke-background"
-        />
-      </svg>
+      <BrandMark />
       <span className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">FinCortex Desk</span>
     </span>
   );
@@ -271,35 +262,25 @@ function Hero({
   const { data, isLoading, isError, isFetching, refetch } = landing;
   const reduce = useReducedMotion();
   const consoleState = isLoading ? 'loading' : isError || !data ? 'offline' : 'ready';
-  const enter = (i: number) =>
-    reduce
-      ? {}
-      : {
-          initial: { opacity: 0, y: 16 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.6, delay: 0.06 * i, ease: [0.22, 1, 0.36, 1] },
-        };
+  // The entrance is CSS (globals.css: .hero-rise, .hero-fade), so it plays from
+  // the first paint of the server HTML instead of waiting for JavaScript.
+  const delay = (seconds: number) => ({ '--hero-delay': `${seconds}s` }) as React.CSSProperties;
 
   return (
     <section id="top" className="scroll-mt-24 px-6 pb-20 pt-32 lg:pb-28 lg:pt-40">
       <div className="mx-auto max-w-[1200px]">
         <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
-          <h1 className="font-display text-[42px] font-normal leading-[1.04] tracking-[-0.025em] text-foreground [text-wrap:balance] sm:text-[56px] lg:text-[72px]">
+          <h1 aria-label={HEADLINE} className="font-display text-[42px] font-normal leading-[1.04] tracking-[-0.025em] text-foreground [text-wrap:balance] sm:text-[56px] lg:text-[72px]">
             {HEADLINE.split(' ').map((w, i) => (
-              <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-bottom">
-                <motion.span
-                  className="inline-block"
-                  initial={reduce ? false : { y: '105%' }}
-                  animate={{ y: '0%' }}
-                  transition={{ duration: 0.8, delay: 0.05 + 0.045 * i, ease: [0.22, 1, 0.36, 1] }}
-                >
+              <span key={i} aria-hidden className="inline-block overflow-hidden pb-[0.08em] align-bottom">
+                <span className="hero-rise inline-block" style={delay(0.05 + 0.045 * i)}>
                   {w}
                   {i < HEADLINE.split(' ').length - 1 ? '\u00a0' : ''}
-                </motion.span>
+                </span>
               </span>
             ))}
           </h1>
-          <motion.div {...enter(6)} className="lg:pb-2">
+          <div className="hero-fade lg:pb-2" style={delay(0.36)}>
             <p className="max-w-[440px] text-base leading-[1.7] text-muted-foreground">
               Analysts read price, filings, news and social chatter. Bull and bear researchers debate it, a trader
               drafts the plan and a risk team signs off. You get a call, a confidence score and every argument
@@ -311,10 +292,10 @@ function Hero({
                 Read a real run
               </ButtonLink>
             </div>
-          </motion.div>
+          </div>
         </div>
 
-        <motion.div {...enter(8)} id="console" className="mt-14 scroll-mt-24 lg:mt-20">
+        <div id="console" className="hero-fade mt-14 scroll-mt-24 lg:mt-20" style={delay(0.48)}>
           {/* Cross-fade from the skeleton so the loaded console doesn't land in one frame. */}
           <div className="relative">
             <AnimatePresence mode="popLayout" initial={false}>
@@ -341,7 +322,7 @@ function Hero({
               <span className="hidden md:inline"> Use the arrow keys to move between tickers.</span>
             </p>
           )}
-        </motion.div>
+        </div>
       </div>
     </section>
   );
@@ -428,8 +409,8 @@ function Run({ landing }: { landing: Landing }) {
           title={`Inside the ${run.ticker} run, stage by stage`}
           body={
             run.runtime_s
-              ? `The desk's real conversation from the latest complete run, replayed in order. It took ${formatRuntime(run.runtime_s)} end to end.`
-              : "The desk's real conversation from the latest complete run, replayed in order."
+              ? `The desk's real conversation from a recent complete run, replayed in order and unedited. It took ${formatRuntime(run.runtime_s)} end to end.`
+              : "The desk's real conversation from a recent complete run, replayed in order and unedited."
           }
         />
         <div className="mt-14">
@@ -443,13 +424,18 @@ function Run({ landing }: { landing: Landing }) {
 function Calls({ landing, onOpen }: { landing: Landing; onOpen: (t: string) => void }) {
   const items = landing.data?.recent ?? [];
   const chartable = useMemo(() => new Set(landing.data?.quotes.map((q) => q.ticker) ?? []), [landing.data]);
+  const total = landing.data?.stats?.completed ?? 0;
   if (!items.length) return null;
+  const scope =
+    total > items.length
+      ? `The ${items.length} most recent of ${total} completed runs, so these counts differ from the record above.`
+      : 'Every completed run so far.';
   return (
     <section id="calls" className="scroll-mt-16 px-6 py-24 lg:py-32">
       <div className="mx-auto max-w-[1200px]">
         <SectionHead
           title="Recent calls, unedited"
-          body="Every recent completed run. Filter by stance, sort by any column, or open a ticker to see its chart with the call pinned on it."
+          body={`${scope} Filter by stance, sort by any column, or open a ticker to see its chart with the call pinned on it.`}
         />
         <div className="mt-12">
           <VerdictLedger items={items} onOpen={onOpen} chartable={chartable} />
@@ -467,7 +453,7 @@ function Sources({ landing }: { landing: Landing }) {
       <div className="mx-auto max-w-[1200px]">
         <SectionHead
           title="Current inputs, your choice of models"
-          body="Every run starts from current prices, filings and headlines, and you decide which model reads them."
+          body="Every run starts from current prices, filings and headlines. On Pro, you decide which model reads them."
         />
         <div className="mt-14">
           <SignalDesk news={data.news} run={data.showcase} />
@@ -534,7 +520,7 @@ function Cta() {
             Put the whole desk on your next ticker
           </h2>
           <p className="mt-5 max-w-[480px] text-base leading-relaxed text-muted-foreground">
-            Free accounts include daily research runs. Pick a ticker, choose your models and read every argument.
+            Free accounts include daily research runs. Pick a ticker and read every argument; Pro adds deeper debates and your choice of model for each agent.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">

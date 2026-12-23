@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { useProfile, useRecentAnalyses, useUsage } from '@/hooks/use-data';
+import { useAnalysisSummary, useLearning, useRecentAnalyses, useUsage } from '@/hooks/use-data';
 import { useWatchlist } from '@/hooks/use-watchlist';
 import { useNews, useRefreshNews } from '@/hooks/use-news';
 import { HeroChart } from '@/components/dashboard/hero-chart';
@@ -14,6 +14,11 @@ import {
 import { NewsFeed } from '@/components/dashboard/news-feed';
 import { UsageStats } from '@/components/dashboard/usage-stats';
 import { RecentResearch } from '@/components/dashboard/recent-research';
+import { RunBar } from '@/components/dashboard/run-bar';
+import { MarketHours } from '@/components/dashboard/market-hours';
+import { TrackRecord } from '@/components/dashboard/track-record';
+import { DeskActivity } from '@/components/dashboard/desk-activity';
+import { MotionConfig } from 'framer-motion';
 import {
   generateNews,
   getCompanyName,
@@ -29,11 +34,15 @@ function isDemoMode(): boolean {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { data: profile } = useProfile();
-  const { data: recent, isLoading } = useRecentAnalyses(6);
+  const { data: recent, isLoading, isError: recentError, refetch: refetchRecent } = useRecentAnalyses(6);
   const { data: usage } = useUsage();
+  const { data: summary, isError: summaryError, refetch: refetchSummary } = useAnalysisSummary();
+  const { data: learning, isError: learningError } = useLearning();
   const watchlist = useWatchlist();
-  const { data: newsData, isLoading: newsLoading } = useNews(watchlist.items);
+  const { data: newsData, isLoading: newsLoading, isError: newsError, refetch: refetchNews } = useNews(watchlist.items);
+  // Read after mount so server and client render the same first frame.
+  const [demo, setDemo] = useState(false);
+  useEffect(() => setDemo(isDemoMode()), []);
   const refreshNews = useRefreshNews();
 
   const analyses = useMemo(
@@ -84,13 +93,12 @@ export default function DashboardPage() {
     return list;
   }, [watchlist.items, analyses, analysisByTicker]);
 
-  // real personalized news from the backend; fall back to synthetic feed
-  const news = useMemo(() => {
-    if (!isDemoMode() && newsData && newsData.items.length > 0) {
-      return newsData.items;
-    }
-    return generateNews(entities, 9);
-  }, [newsData, entities]);
+  // Real accounts only ever see the backend feed. Generated headlines are for
+  // demo mode alone, and the feed labels them as samples.
+  const news = useMemo(
+    () => (demo ? generateNews(entities, 9) : newsData?.items ?? []),
+    [demo, newsData, entities]
+  );
 
   const newsRefreshing = refreshNews.isPending || newsLoading;
 
@@ -99,7 +107,7 @@ export default function DashboardPage() {
     if (verdict) {
       router.push(`/analysis/${verdict.id}`);
     } else {
-      toast.info(`No AI research for ${stock.ticker} yet — run one to see a verdict.`);
+      router.push(`/new-analysis?ticker=${encodeURIComponent(stock.ticker)}&market=${encodeURIComponent(stock.market)}`);
     }
   }
 
@@ -110,27 +118,46 @@ export default function DashboardPage() {
     }
   }
 
-  // stats
-  const todayAnalyses = analyses.filter((a) => {
-    const d = new Date(a.created_at);
-    return d.toDateString() === new Date().toDateString();
-  }).length;
-  const completed = analyses.filter((a) => a.status === 'completed');
-  // Average only over runs where the trader stated a confidence.
-  const rated = completed.filter((a) => a.confidence != null);
-  const avgConfidence = rated.length
-    ? Math.round(rated.reduce((s, a) => s + (a.confidence as number), 0) / rated.length)
-    : null;
-  const dailyLimit = usage?.daily_limit ?? profile?.daily_limit ?? 4;
-  const used = usage?.used_today ?? todayAnalyses;
-  const remaining = usage?.remaining ?? Math.max(0, dailyLimit - used);
-
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 md:px-6 md:py-8">
-      {/* hero — TradingView chart of the last researched stock */}
-      <HeroChart ticker={lastResearched?.ticker ?? 'AAPL'} market={lastResearched?.market ?? 'US'} />
+    <MotionConfig reducedMotion="user">
+    <div className="mx-auto max-w-7xl space-y-8 px-4 py-6 md:px-6 md:py-8">
+      {/* what the page is, and the one action it exists for */}
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Your research desk</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            The desk&rsquo;s latest calls on your stocks, then the news and charts behind them.
+          </p>
+          <MarketHours className="mt-3" />
+        </div>
+        <RunBar
+          remaining={usage === undefined ? undefined : usage.remaining}
+          dailyLimit={usage?.daily_limit}
+        />
+      </header>
 
-      {/* watchlist + news — 25 / 75 split on desktop */}
+      {/* the calls come first: they are what the desk produces */}
+      <RecentResearch
+        analyses={analyses}
+        isLoading={isLoading}
+        isError={recentError}
+        onRetry={() => refetchRecent()}
+      />
+
+      <UsageStats
+        summary={summary ?? null}
+        failed={summaryError}
+        learning={learningError ? null : learning}
+        onRetry={() => refetchSummary()}
+      />
+
+      {/* how the calls held up, and what the desk did lately */}
+      <div className="grid gap-6 lg:grid-cols-5">
+        <TrackRecord className="lg:col-span-3" learning={learningError ? null : learning} />
+        <DeskActivity className="lg:col-span-2" analyses={analyses} learning={learningError ? null : learning} />
+      </div>
+
+      {/* watchlist + news: 25 / 75 split on desktop */}
       <div className="grid gap-6 lg:grid-cols-4">
         <WatchlistPanel
           className="lg:col-span-1"
@@ -140,7 +167,13 @@ export default function DashboardPage() {
             watchlist.add(ticker, market);
             toast.success(`${ticker.toUpperCase()} added to watchlist`);
           }}
-          onRemove={watchlist.remove}
+          onRemove={(stock) => {
+            watchlist.remove(stock.ticker);
+            toast(`${stock.ticker} removed from watchlist`, {
+              action: { label: 'Undo', onClick: () => watchlist.add(stock.ticker, stock.market) },
+            });
+          }}
+          decisions={analysisByTicker}
         />
         <NewsFeed
           className="lg:col-span-3"
@@ -152,22 +185,24 @@ export default function DashboardPage() {
             toast.info('Refreshing news…');
           }}
           refreshing={newsRefreshing}
+          sample={demo}
+          status={demo ? 'ready' : newsLoading ? 'loading' : newsError ? 'error' : 'ready'}
+          onRetry={() => refetchNews()}
         />
       </div>
 
-      {/* daily usage + stats */}
-      <UsageStats
-        used={used}
-        dailyLimit={dailyLimit}
-        remaining={remaining}
-        total={analyses.length}
-        today={todayAnalyses}
-        avgConfidence={avgConfidence}
-        completedCount={completed.length}
-      />
-
-      {/* recent research */}
-      <RecentResearch analyses={analyses} isLoading={isLoading} />
+      {/* price context for the most recent run */}
+      {lastResearched && (
+        <HeroChart
+          ticker={lastResearched.ticker}
+          market={lastResearched.market}
+          decision={analysisByTicker[lastResearched.ticker]?.decision}
+          confidence={analysisByTicker[lastResearched.ticker]?.confidence}
+          calledAt={analyses.find((a) => a.ticker === lastResearched.ticker && a.decision)?.created_at}
+          href={analysisByTicker[lastResearched.ticker] ? `/analysis/${analysisByTicker[lastResearched.ticker].id}` : undefined}
+        />
+      )}
     </div>
+    </MotionConfig>
   );
 }

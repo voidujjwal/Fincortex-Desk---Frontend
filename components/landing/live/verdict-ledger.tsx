@@ -73,7 +73,7 @@ export function VerdictLedger({
       )}
     >
       {label}
-      {sort.key === k && (sort.dir === 1 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />)}
+      {sort.key === k && (sort.dir === 1 ? <ArrowUp className="h-3.5 w-3.5" /> : <ArrowDown className="h-3.5 w-3.5" />)}
     </button>
   );
 

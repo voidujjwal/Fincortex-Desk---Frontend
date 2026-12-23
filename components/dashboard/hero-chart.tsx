@@ -1,8 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState, memo } from 'react';
+import { useTheme } from 'next-themes';
 import { GlassCard } from '@/components/shared/glass-card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DECISION_STYLES } from '@/lib/constants';
+import { bareSymbol } from '@/lib/ticker';
+import type { Decision } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 // TradingView symbol prefixes per market
 const MARKET_SYMBOLS: Record<string, (t: string) => string> = {
@@ -22,15 +27,28 @@ const MARKET_PAGES: Record<string, (t: string) => string> = {
 export const HeroChart = memo(function HeroChart({
   ticker,
   market = 'US',
+  decision,
+  confidence,
+  calledAt,
+  href,
 }: {
   ticker: string;
   market?: string;
+  /** The desk's latest call on this ticker, shown against the price. */
+  decision?: Decision | null;
+  confidence?: number | null;
+  calledAt?: string;
+  href?: string;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
+  const { resolvedTheme } = useTheme();
+  const dark = resolvedTheme !== 'light';
 
-  const symbol = (MARKET_SYMBOLS[market] || MARKET_SYMBOLS.US)(ticker);
-  const pageUrl = (MARKET_PAGES[market] || MARKET_PAGES.US)(ticker);
+  const bare = bareSymbol(ticker);
+  const symbol = (MARKET_SYMBOLS[market] || MARKET_SYMBOLS.US)(bare);
+  const pageUrl = (MARKET_PAGES[market] || MARKET_PAGES.US)(bare);
+  const style = decision ? DECISION_STYLES[decision] : null;
 
   // TradingView fully owns the container div — React must never render
   // children inside it (mixing reconciliation + innerHTML causes crashes).
@@ -65,10 +83,10 @@ export const HeroChart = memo(function HeroChart({
       save_image: true,
       style: '1',
       symbol,
-      theme: 'dark',
+      theme: dark ? 'dark' : 'light',
       timezone: 'Etc/UTC',
-      backgroundColor: 'rgba(21, 34, 42, 1)',
-      gridColor: 'rgba(143, 163, 171, 0.08)',
+      backgroundColor: dark ? 'rgba(21, 34, 42, 1)' : 'rgba(255, 255, 255, 1)',
+      gridColor: dark ? 'rgba(143, 163, 171, 0.08)' : 'rgba(91, 107, 115, 0.1)',
       watchlist: [],
       withdateranges: false,
       compareSymbols: [],
@@ -84,20 +102,35 @@ export const HeroChart = memo(function HeroChart({
     return () => {
       el.innerHTML = '';
     };
-  }, [symbol]);
+  }, [symbol, dark]);
 
   return (
     <GlassCard className="overflow-hidden rounded-2xl p-0">
-      <div className="flex items-center justify-between px-4 pt-4 md:px-5">
-        <div className="flex items-baseline gap-2">
-          <span className="font-mono text-base font-bold tracking-tight">{ticker}</span>
-          <span className="rounded-md border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            {market}
-          </span>
-          <span className="hidden text-xs text-muted-foreground sm:inline">
-            — last researched stock
-          </span>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 md:px-5">
+        <div>
+          <h2 className="text-base font-semibold">{ticker} since the desk&rsquo;s call</h2>
+          <p className="text-xs text-muted-foreground">{market} · your most recently researched stock</p>
         </div>
+        {decision && style && (
+          <a
+            href={href}
+            className={cn(
+              'flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              style.bg,
+              style.border
+            )}
+          >
+            <span className={cn('font-semibold', style.text)}>
+              {decision.charAt(0) + decision.slice(1).toLowerCase()}
+              {confidence != null && ` ${confidence}%`}
+            </span>
+            {calledAt && (
+              <span className="text-xs text-muted-foreground">
+                called {new Date(calledAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+              </span>
+            )}
+          </a>
+        )}
       </div>
 
       <div className="relative px-3 pb-3 pt-2 md:px-4">
@@ -111,15 +144,14 @@ export const HeroChart = memo(function HeroChart({
           </div>
         )}
 
-        <div ref={container} style={{ height: 380, width: '100%' }} />
-        <div className="pt-1.5">
-          <span className="text-xs text-muted-foreground/70">
-            <a href={pageUrl} rel="noopener nofollow" target="_blank">
-              {ticker} stock chart
-            </a>
-          </span>
-          <span className="text-xs text-muted-foreground/40"> by TradingView</span>
-        </div>
+        <div ref={container} className="h-[220px] w-full md:h-[300px]" />
+        {/* TradingView's free widget terms require this attribution link. */}
+        <p className="pt-1.5 text-xs text-muted-foreground">
+          <a href={pageUrl} rel="noopener nofollow" target="_blank" className="underline-offset-2 hover:underline">
+            {ticker} stock chart
+          </a>{' '}
+          by TradingView
+        </p>
       </div>
     </GlassCard>
   );

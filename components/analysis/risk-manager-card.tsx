@@ -1,182 +1,151 @@
 'use client';
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  ShieldAlert,
-  ShieldCheck,
-  AlertTriangle,
-  Wallet,
-  Expand,
-  Minimize2,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ShieldAlert, ShieldCheck, AlertTriangle, Expand } from 'lucide-react';
 import { GlassCard } from '@/components/shared/glass-card';
 import { StatusBadge } from '@/components/shared/status-badge';
-import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
-import { Markdown } from '@/components/shared/markdown';
+import { EASE_OUT, GrowBar } from '@/components/shared/motion';
+import { ReportBody, ReaderDialog } from '@/components/analysis/report-body';
 import { RISK_STYLES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
-import type { RiskManagerOutput, RiskLevel } from '@/lib/types';
+import type { RiskManagerOutput } from '@/lib/types';
 
-// The risk agent's generated decision contains a "Position sizing: ..." line
+// The risk agent's decision contains a "Position sizing: ..." line
 // (e.g. "Exit 100% of the current holding; ..."). Extract it for display.
 function extractPositionSize(judgment: string): string {
   if (!judgment) return '';
   const labeled = /Position\s*(?:Sizing|Size)\s*[:.]\s*\**\s*([^\n]+)/i.exec(judgment);
-  if (labeled) return labeled[1].trim();
+  if (labeled) return labeled[1].replace(/\*\*/g, '').trim();
   const pct = /\d{1,3}\s*%\s*of\s*(?:the\s*)?(?:current\s*)?(?:position|holding|portfolio)[^.\n]*/i.exec(
     judgment
   );
   return pct ? pct[0].trim() : '';
 }
 
+const BAR_TONE: Record<string, string> = { Low: 'bg-success', Medium: 'bg-warning', High: 'bg-destructive', Critical: 'bg-destructive' };
+
 export function RiskManagerCard({
   risk,
   status = 'idle',
+  liveText,
 }: {
   risk: RiskManagerOutput | null;
   status?: 'idle' | 'connecting' | 'running' | 'completed' | 'failed';
+  liveText?: string;
 }) {
-  const [maximized, setMaximized] = useState(false);
-  const [expanded, setExpanded] = useState(true);
+  const [reading, setReading] = useState(false);
   const level = risk?.riskLevel;
   const style = level ? RISK_STYLES[level] : null;
-  const positionSize = risk?.judgment ? extractPositionSize(risk.judgment) : '';
+  const positionSize = risk?.positionSizeSuggestion || (risk?.judgment ? extractPositionSize(risk.judgment) : '');
+  const running = !risk && (status === 'running' || status === 'connecting');
+  const full = risk?.judgment || liveText || '';
+  const Icon = level === 'Low' ? ShieldCheck : ShieldAlert;
 
   return (
-    <motion.div layout className={cn(maximized && 'fixed inset-4 z-50')}>
-      <GlassCard className="flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
-          <span className="text-sm font-semibold">Risk Manager</span>
-          <div className="flex items-center gap-1">
-            <StatusBadge status={status} pulse={status === 'running'} />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => setMaximized((m) => !m)}
-            >
-              {maximized ? <Minimize2 className="h-3.5 w-3.5" /> : <Expand className="h-3.5 w-3.5" />}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => setExpanded((e) => !e)}
-            >
-              {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-            </Button>
-          </div>
+    <GlassCard className="flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-semibold">Risk review</h3>
+          <StatusBadge status={status} pulse={running} />
         </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-9 w-9"
+          onClick={() => setReading(true)}
+          disabled={!full}
+          aria-label="Open the risk team's full decision"
+        >
+          <Expand className="h-4 w-4" />
+        </Button>
+      </div>
 
-        <AnimatePresence initial={false}>
-          {expanded && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="overflow-hidden"
-            >
-              <div
-                className={cn(
-                  'scrollbar-thin overflow-y-auto',
-                  maximized ? 'max-h-[calc(100vh-200px)]' : 'max-h-96'
+      {risk && (
+        <div className="px-4 pb-2 pt-4">
+          <div className="flex items-center gap-3">
+            <Icon className={cn('h-6 w-6 shrink-0', style?.text ?? 'text-muted-foreground')} aria-hidden />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className={cn('text-lg font-semibold', style?.text)}>{level ? `${level} risk` : 'Risk not rated'}</span>
+                {risk.riskScore != null && (
+                  <span className="text-sm tabular-nums text-muted-foreground">
+                    <span className="font-semibold text-foreground">{risk.riskScore}</span> / 100
+                  </span>
                 )}
-              >
-                <div className="p-5">
-                  {/* risk score */}
-                  <div className="flex items-center gap-4">
-                    <motion.div
-                      initial={{ scale: 0.8, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      className={cn(
-                        'relative flex h-16 w-16 items-center justify-center rounded-2xl border-2',
-                        style ? cn(style.bg, style.border) : 'bg-muted/40 border-border'
-                      )}
-                    >
-                      {level === 'Low' ? (
-                        <ShieldCheck className={cn('h-8 w-8', style?.text)} />
-                      ) : (
-                        <ShieldAlert className={cn('h-8 w-8', style?.text)} />
-                      )}
-                    </motion.div>
-                    <div className="flex-1">
-                      {level ? (
-                        <>
-                          <div className={cn('text-xl font-bold', style?.text)}>{level} Risk</div>
-                          {risk?.riskScore != null && (
-                            <div className="mt-2">
-                              <div className="flex justify-between text-[10px] text-muted-foreground">
-                                <span>Risk Score</span>
-                                <span>{risk.riskScore}/100</span>
-                              </div>
-                              <Progress value={risk.riskScore} className="mt-1 h-1.5" />
-                            </div>
-                          )}
-                        </>
-                      ) : (
-                        <div className="text-lg font-semibold text-muted-foreground">
-                          {status === 'running' ? 'Assessing…' : 'Awaiting analysis'}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* recommendations */}
-                  {risk && (
-                    <div className="mt-5 space-y-3">
-                      {positionSize && (
-                        <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-                          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                            <Wallet className="h-3 w-3" /> Position Size
-                          </div>
-                          <p className="mt-1 text-sm">{positionSize}</p>
-                        </div>
-                      )}
-                      {risk.warnings?.length > 0 && (
-                        <div className="rounded-lg border border-warning/30 bg-warning/5 p-3">
-                          <div className="flex items-center gap-1.5 text-[10px] font-semibold text-warning">
-                            <AlertTriangle className="h-3 w-3" /> Warnings
-                          </div>
-                          <ul className="mt-2 space-y-1.5">
-                            {risk.warnings.map((w, i) => (
-                              <motion.li
-                                key={i}
-                                initial={{ opacity: 0, x: -8 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: i * 0.05 }}
-                                className="flex items-start gap-2 text-sm"
-                              >
-                                <span className="mt-1 h-1 w-1 shrink-0 rounded-full bg-warning" />
-                                {w}
-                              </motion.li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {/* full risk manager decision (from agent_reports) */}
-                      {risk.judgment && (
-                        <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-                          <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground">
-                            <ShieldCheck className="h-3 w-3" /> Full Decision
-                          </div>
-                          <div className="scrollbar-thin max-h-72 overflow-y-auto">
-                            <Markdown content={risk.judgment} />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
               </div>
-            </motion.div>
+              {risk.riskScore != null && (
+                <>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" title="Higher means riskier">
+                    <GrowBar pct={risk.riskScore} className={cn('block h-full rounded-full', level ? BAR_TONE[level] : 'bg-primary')} />
+                  </div>
+                  <div className="mt-1 flex justify-between text-xs text-muted-foreground" aria-hidden>
+                    <span>Safer</span>
+                    <span>Riskier</span>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          {positionSize && (
+            <div className="mt-4 border-t border-border/60 pt-3 text-sm">
+              <div className="text-muted-foreground">Position size</div>
+              <p className="mt-0.5 font-medium">{positionSize}</p>
+            </div>
           )}
-        </AnimatePresence>
-      </GlassCard>
-    </motion.div>
+
+          {risk.warnings?.length > 0 && (
+            <div className="mt-4 border-t border-border/60 pt-3">
+              <div className="flex items-center gap-1.5 text-sm font-medium text-warning">
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden /> What could go wrong
+              </div>
+              <ul className="mt-2 space-y-1.5">
+                {risk.warnings.map((w, i) => (
+                  <motion.li
+                    key={i}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.15 + i * 0.05, duration: 0.2, ease: EASE_OUT }}
+                    className="flex items-start gap-2 text-sm"
+                  >
+                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-warning" aria-hidden />
+                    {w}
+                  </motion.li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!risk && (
+        <ReportBody
+          content={liveText || ''}
+          running={running}
+          empty={status === 'failed' ? 'The risk team failed to review the plan.' : 'Reviews the trader’s plan once it is drafted.'}
+        />
+      )}
+      {risk?.judgment && (
+        <div className="px-4 pb-3">
+          <button
+            type="button"
+            onClick={() => setReading(true)}
+            className="rounded text-sm font-medium text-primary hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Read the full risk decision
+          </button>
+        </div>
+      )}
+
+      <ReaderDialog
+        open={reading}
+        onOpenChange={setReading}
+        title="Risk review"
+        subtitle="The risk team's full decision"
+        content={full}
+      />
+    </GlassCard>
   );
 }

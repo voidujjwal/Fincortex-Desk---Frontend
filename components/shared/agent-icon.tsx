@@ -2,13 +2,13 @@ import {
   CandlestickChart,
   Landmark,
   Newspaper,
-  MessageSquare,
+  MessagesSquare,
   Gauge,
   TrendingUp,
   TrendingDown,
-  Crosshair,
+  ArrowLeftRight,
   ShieldAlert,
-  Bot,
+  UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import { AGENT_CONFIG } from '@/lib/constants';
@@ -18,13 +18,13 @@ export const AGENT_ICONS: Record<string, LucideIcon> = {
   CandlestickChart,
   Landmark,
   Newspaper,
-  MessageSquare,
+  MessagesSquare,
   Gauge,
   TrendingUp,
   TrendingDown,
-  Crosshair,
+  ArrowLeftRight,
   ShieldAlert,
-  Bot,
+  UserRound,
 };
 
 export function AgentIcon({
@@ -35,6 +35,6 @@ export function AgentIcon({
   className?: string;
 }) {
   const Icon =
-    AGENT_ICONS[AGENT_CONFIG[name as AgentKey]?.icon] ?? Bot;
+    AGENT_ICONS[AGENT_CONFIG[name as AgentKey]?.icon] ?? UserRound;
   return <Icon className={className} />;
 }

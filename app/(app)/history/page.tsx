@@ -10,8 +10,6 @@ import {
   ArrowUp,
   ArrowDown,
   Trash2,
-  Clock,
-  Cpu,
   History as HistoryIcon,
   Loader2,
 } from 'lucide-react';
@@ -84,7 +82,22 @@ const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
   running: { label: 'Running', cls: 'bg-primary/10 text-primary' },
   completed: { label: 'Completed', cls: 'bg-success/10 text-success' },
   failed: { label: 'Failed', cls: 'bg-destructive/10 text-destructive' },
+  canceled: { label: 'Canceled', cls: 'bg-muted/40 text-muted-foreground' },
+  stalled: { label: 'Stalled', cls: 'bg-warning/10 text-warning' },
 };
+
+/**
+ * Status to show for a run. Matches the dashboard card: a run still pending or
+ * running 30+ minutes after it started never reported back (the server stops runs
+ * at 15 minutes), so it is shown as stalled.
+ */
+function displayStatus(a: Pick<AnalysisRow, 'status' | 'created_at'>): string {
+  if (a.status === 'pending' || a.status === 'running') {
+    const ageMin = (Date.now() - new Date(a.created_at).getTime()) / 60000;
+    if (ageMin > 30) return 'stalled';
+  }
+  return a.status;
+}
 
 export default function HistoryPage() {
   const params = useSearchParams();
@@ -147,7 +160,7 @@ export default function HistoryPage() {
       );
     }
     if (statusFilter !== 'all') {
-      r = r.filter((a) => a.status === statusFilter);
+      r = r.filter((a) => displayStatus(a) === statusFilter);
     }
     r = [...r].sort((a, b) => {
       let av: string | number = a[sortKey] as string | number;
@@ -177,11 +190,11 @@ export default function HistoryPage() {
   }
 
   function SortIcon({ k }: { k: SortKey }) {
-    if (sortKey !== k) return <ArrowUpDown className="ml-1 inline h-3 w-3 opacity-40" />;
+    if (sortKey !== k) return <ArrowUpDown className="ml-1 inline h-3.5 w-3.5 opacity-40" />;
     return sortDir === 'asc' ? (
-      <ArrowUp className="ml-1 inline h-3 w-3" />
+      <ArrowUp className="ml-1 inline h-3.5 w-3.5" />
     ) : (
-      <ArrowDown className="ml-1 inline h-3 w-3" />
+      <ArrowDown className="ml-1 inline h-3.5 w-3.5" />
     );
   }
 
@@ -203,7 +216,7 @@ export default function HistoryPage() {
         className="mb-6"
       >
         <div className="flex items-center gap-2">
-          <HistoryIcon className="h-5 w-5 text-primary" />
+          <HistoryIcon className="h-5 w-5 text-muted-foreground" />
           <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Research History</h1>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -245,7 +258,9 @@ export default function HistoryPage() {
             <SelectItem value="completed">Completed</SelectItem>
             <SelectItem value="running">Running</SelectItem>
             <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="stalled">Stalled</SelectItem>
             <SelectItem value="failed">Failed</SelectItem>
+            <SelectItem value="canceled">Canceled</SelectItem>
           </SelectContent>
         </Select>
       </motion.div>
@@ -313,7 +328,7 @@ export default function HistoryPage() {
                 const style = row.decision
                   ? DECISION_STYLES[row.decision as Decision]
                   : null;
-                const st = STATUS_LABELS[row.status] || STATUS_LABELS.pending;
+                const st = STATUS_LABELS[displayStatus(row)] || STATUS_LABELS.pending;
                 return (
                   <TableRow key={row.id} className="group cursor-pointer border-border/60">
                     <TableCell>
@@ -365,7 +380,6 @@ export default function HistoryPage() {
                     <TableCell className="hidden md:table-cell">
                       <Link href={`/analysis/${row.id}`} className="block">
                         <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <Cpu className="h-3 w-3" />
                           {(row.models_used || []).slice(0, 2).join(', ')}
                           {(row.models_used || []).length > 2 && '…'}
                         </span>
@@ -374,7 +388,6 @@ export default function HistoryPage() {
                     <TableCell>
                       <Link href={`/analysis/${row.id}`} className="block text-sm text-muted-foreground">
                         <span className="flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
                           {formatDuration(row.duration_ms)}
                         </span>
                       </Link>

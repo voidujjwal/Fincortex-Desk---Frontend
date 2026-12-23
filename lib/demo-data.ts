@@ -1,4 +1,5 @@
-import type { Analysis, Profile, UserSettings } from './types';
+import { MODEL_LIST, FREE_MODEL_IDS, DEFAULT_QUICK_MODEL, DEFAULT_DEEP_MODEL } from '@/lib/models';
+import type { Analysis, LearningSummary, ModelsResponse, Profile, UserSettings } from './types';
 
 export const DEMO_PROFILE: Profile = {
   id: 'demo-user-00000000-0000-0000-0000-000000000000',
@@ -208,34 +209,11 @@ export const DEMO_ANALYSES: Analysis[] = [
   },
 ];
 
-const FULL_MODEL_LIST = [
-  { id: 'gpt-5-mini', label: 'GPT-5 Mini - Balanced speed, cost, and capability', provider: 'OpenAI' },
-  { id: 'gpt-5-nano', label: 'GPT-5 Nano - High-throughput, simple tasks', provider: 'OpenAI' },
-  { id: 'gpt-5.4', label: 'GPT-5.4 - Latest frontier, 1M context', provider: 'OpenAI' },
-  { id: 'gpt-4.1', label: 'GPT-4.1 - Smartest non-reasoning model', provider: 'OpenAI' },
-  { id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6 - Best speed and intelligence balance', provider: 'Anthropic' },
-  { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5 - Fast, near-instant responses', provider: 'Anthropic' },
-  { id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5 - Agents and coding', provider: 'Anthropic' },
-  { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash - Next-gen fast', provider: 'Google' },
-  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash - Balanced, stable', provider: 'Google' },
-  { id: 'gemini-3.1-flash-lite-preview', label: 'Gemini 3.1 Flash Lite - Most cost-efficient', provider: 'Google' },
-  { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite - Fast, low-cost', provider: 'Google' },
-  { id: 'grok-4-1-fast-non-reasoning', label: 'Grok 4.1 Fast (Non-Reasoning) - Speed optimized, 2M ctx', provider: 'xAI' },
-  { id: 'grok-4-fast-non-reasoning', label: 'Grok 4 Fast (Non-Reasoning) - Speed optimized', provider: 'xAI' },
-  { id: 'grok-4-1-fast-reasoning', label: 'Grok 4.1 Fast (Reasoning) - High-performance, 2M ctx', provider: 'xAI' },
-  { id: 'nvidia/nemotron-3-super-120b-a12b', label: 'NVIDIA Nemotron 3 Super 120B (free)', provider: 'NVIDIA' },
-  { id: 'nvidia/nemotron-3-nano-30b-a3b', label: 'NVIDIA Nemotron 3 Nano 30B (free)', provider: 'NVIDIA' },
-  { id: 'nvidia/nemotron-3-ultra-550b-a55b', label: 'NVIDIA Nemotron 3 Ultra (free)', provider: 'NVIDIA' },
-  { id: 'nvidia/llama-3.1-nemotron-70b-instruct', label: 'NVIDIA Llama 3.1 Nemotron 70B (free)', provider: 'NVIDIA' },
-  { id: 'meta/llama-3.3-70b-instruct', label: 'Meta Llama 3.3 70B (NVIDIA, free)', provider: 'NVIDIA' },
-  { id: 'z-ai/glm-4.5-air', label: 'Z.AI GLM 4.5 Air (free)', provider: 'OpenRouter' },
-  { id: 'poolside/laguna-s-2.1:free', label: 'Laguna S 2.1 (free)', provider: 'OpenRouter' },
-  { id: 'qwen3:latest', label: 'Qwen3:latest (8B, local)', provider: 'Ollama' },
-  { id: 'gpt-oss:latest', label: 'GPT-OSS:latest (20B, local)', provider: 'Ollama' },
-  { id: 'glm-4.7-flash:latest', label: 'GLM-4.7-Flash:latest (30B, local)', provider: 'Ollama' },
-];
+const FULL_MODEL_LIST = MODEL_LIST;
 
-export const DEMO_MODELS: Record<string, { id: string; label: string; provider: string }[]> = {
+export const DEMO_MODELS: ModelsResponse = {
+  free_models: FREE_MODEL_IDS,
+  defaults: { quick_think_llm: DEFAULT_QUICK_MODEL, deep_think_llm: DEFAULT_DEEP_MODEL },
   models: FULL_MODEL_LIST,
   quick_think: FULL_MODEL_LIST,
   deep_think: FULL_MODEL_LIST,
@@ -248,4 +226,28 @@ export const DEMO_MODELS: Record<string, { id: string; label: string; provider: 
   debate_bear: FULL_MODEL_LIST,
   trader: FULL_MODEL_LIST,
   risk_manager: FULL_MODEL_LIST,
+};
+
+/** Debate texture for the demo calls: each side's conviction and the manager's pick. */
+export const DEMO_DEBATE: Record<string, { bull_score: number; bear_score: number; debate_winner: 'bull' | 'bear' | 'tie' }> = {
+  'demo-1': { bull_score: 78, bear_score: 44, debate_winner: 'bull' },
+  'demo-2': { bull_score: 85, bear_score: 38, debate_winner: 'bull' },
+  'demo-3': { bull_score: 35, bear_score: 74, debate_winner: 'bear' },
+  'demo-4': { bull_score: 58, bear_score: 55, debate_winner: 'tie' },
+  'demo-5': { bull_score: 69, bear_score: 49, debate_winner: 'bull' },
+};
+
+export const DEMO_LEARNING: LearningSummary = {
+  enabled: true,
+  holding_days: 20,
+  scored_calls: 4,
+  lessons: 20,
+  hit_rate: 0.67,
+  avg_position_return_pct: 3.1,
+  recent: [
+    { id: 'demo-s1', ticker: 'META', analysis_date: '2026-11-18', decision: 'BUY', outcome_return_pct: 6.4, outcome_position_return_pct: 6.4, outcome_benchmark_return_pct: 2.1, outcome_exit_date: '2026-12-16' },
+    { id: 'demo-s2', ticker: 'AMD', analysis_date: '2026-11-14', decision: 'SELL', outcome_return_pct: -3.8, outcome_position_return_pct: 3.8, outcome_benchmark_return_pct: 1.7, outcome_exit_date: '2026-12-12' },
+    { id: 'demo-s3', ticker: 'INFY.NS', analysis_date: '2026-11-10', decision: 'BUY', outcome_return_pct: -2.6, outcome_position_return_pct: -2.6, outcome_benchmark_return_pct: -0.9, outcome_exit_date: '2026-12-08' },
+    { id: 'demo-s4', ticker: 'AAPL', analysis_date: '2026-11-04', decision: 'HOLD', outcome_return_pct: 1.2, outcome_position_return_pct: 0, outcome_benchmark_return_pct: 1.5, outcome_exit_date: '2026-12-03' },
+  ],
 };

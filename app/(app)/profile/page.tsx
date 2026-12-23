@@ -12,7 +12,6 @@ import { toast } from 'sonner';
 import {
   User,
   Mail,
-  Crown,
   Calendar,
   Trash2,
   Loader2,
@@ -23,10 +22,17 @@ import {
   ArrowUpRight,
   Layers,
   Bell,
-  Zap,
-  ScrollText,
-  FileCode,
   Palette,
+  SlidersHorizontal,
+  SunMoon,
+  Radio,
+  ArrowDownToLine,
+  Pilcrow,
+  FileDown,
+  BadgeCheck,
+  CircleArrowUp,
+  CreditCard,
+  Gauge,
 } from 'lucide-react';
 
 import { GlassCard } from '@/components/shared/glass-card';
@@ -129,7 +135,7 @@ type Meta = { full_name?: string | null; avatar_url?: string | null; avatar_grad
 type PlanKey = 'free' | 'pro' | 'enterprise';
 
 const PLANS: Record<PlanKey, { label: string; desc: string; badge: string }> = {
-  free: { label: 'Free', desc: 'Basic single-round research with the free model.', badge: 'bg-muted/60 text-muted-foreground border-border/50' },
+  free: { label: 'Free', desc: 'Single-round research with the two free NVIDIA models.', badge: 'bg-muted/60 text-muted-foreground border-border/50' },
   pro: { label: 'Pro', desc: 'Unlimited research, premium LLMs, Medium & Deep analysis.', badge: 'bg-gradient-to-r from-amber-500/15 to-orange-500/15 text-amber-500 border-amber-500/30' },
   enterprise: { label: 'Enterprise', desc: 'Team accounts with dedicated support and higher limits.', badge: 'bg-gradient-to-r from-primary/15 to-chart-4/15 text-primary border-primary/30' },
 };
@@ -404,8 +410,8 @@ export default function ProfilePage() {
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Badge variant="outline" className={`border ${planConfig.badge}`}>
-                        <Crown
-                          className={`mr-1 h-3.5 w-3.5 ${isPro ? 'text-amber-500' : 'text-muted-foreground'}`}
+                        <BadgeCheck
+                          className={`mr-1 h-3.5 w-3.5 ${isPro ? 'text-current' : 'text-muted-foreground'}`}
                         />
                         {planConfig.label} Plan
                       </Badge>
@@ -431,13 +437,13 @@ export default function ProfilePage() {
                 <AlertDialog open={upgradeOpen} onOpenChange={setUpgradeOpen}>
                   <AlertDialogTrigger asChild>
                     <Button className="bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-500/90 hover:to-orange-500/90">
-                      <Crown className="mr-1.5 h-4 w-4" /> Upgrade to Pro
+                      <CircleArrowUp className="mr-1.5 h-4 w-4" /> Upgrade to Pro
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
                       <AlertDialogTitle className="flex items-center gap-2">
-                        <Crown className="h-5 w-5 text-amber-500" /> Upgrade to Pro
+                        <CircleArrowUp className="h-5 w-5 text-muted-foreground" /> Upgrade to Pro
                       </AlertDialogTitle>
                       <AlertDialogDescription>
                         Unlock unlimited research, Deep Research levels, and every premium
@@ -491,8 +497,8 @@ export default function ProfilePage() {
               <motion.div whileHover={{ y: -3 }}>
                 <Card className="h-full bg-muted/20">
                   <CardContent className="p-5">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                      <BarChart3 className="h-5 w-5 text-primary" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
+                      <BarChart3 className="h-5 w-5" />
                     </div>
                     <div className="mt-3 text-2xl font-bold">{analyses.length}</div>
                     <div className="text-xs text-muted-foreground">Research Count</div>
@@ -503,8 +509,8 @@ export default function ProfilePage() {
               <motion.div whileHover={{ y: -3 }}>
                 <Card className="h-full bg-card/20">
                   <CardContent className="p-5">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-success/10">
-                      <CheckCircle2 className="h-5 w-5 text-success" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
+                      <Gauge className="h-5 w-5" />
                     </div>
                     <div className="mt-3 text-2xl font-bold">{quotaPct}%</div>
                     <div className="text-xs text-muted-foreground">Daily Quota Used</div>
@@ -515,8 +521,8 @@ export default function ProfilePage() {
               <motion.div whileHover={{ y: -3 }}>
                 <Card className="h-full bg-card/20">
                   <CardContent className="p-5">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10">
-                      <Crown className="h-5 w-5 text-amber-500" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
+                      <CreditCard className="h-5 w-5" />
                     </div>
                     <div className="mt-3 text-xl font-bold capitalize">{plan}</div>
                     <div className="text-xs text-muted-foreground">Subscription</div>
@@ -527,8 +533,8 @@ export default function ProfilePage() {
               <motion.div whileHover={{ y: -3 }}>
                 <Card className="h-full bg-card/20">
                   <CardContent className="p-5">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-chart-2/10">
-                      <Calendar className="h-5 w-5 text-chart-2" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
+                      <Calendar className="h-5 w-5" />
                     </div>
                     <div className="mt-3 text-lg font-bold leading-tight">{formatDate(joinedDate)}</div>
                     <div className="text-xs text-muted-foreground">Member Since</div>
@@ -541,7 +547,7 @@ export default function ProfilePage() {
             <GlassCard className="p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Layers className="h-4 w-4 text-primary" />
+                  <Layers className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm font-semibold">Daily Research Quota</span>
                 </div>
                 <span className="text-xs font-medium text-muted-foreground">
@@ -604,10 +610,10 @@ export default function ProfilePage() {
           <TabsContent value="preferences">
             <GlassCard className="p-5">
               <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold">
-                <Palette className="h-4 w-4 text-primary" /> Appearance
+                <Palette className="h-4 w-4 text-muted-foreground" /> Appearance
               </h3>
               <Separator className="mb-1" />
-              <SettingRow icon={Palette} title="Theme" desc="Light, dark, or system">
+              <SettingRow icon={SunMoon} title="Theme" desc="Light, dark, or system">
                 <Select
                   value={theme || 'dark'}
                   onValueChange={(v) => {
@@ -629,24 +635,24 @@ export default function ProfilePage() {
 
             <GlassCard className="mt-4 p-5">
               <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold">
-                <Zap className="h-4 w-4 text-primary" /> Research & display
+                <SlidersHorizontal className="h-4 w-4 text-muted-foreground" /> Research & display
               </h3>
               <Separator className="mb-1" />
-              <SettingRow icon={Zap} title="Streaming Mode" desc="Stream agent output live instead of waiting">
+              <SettingRow icon={Radio} title="Streaming Mode" desc="Stream agent output live instead of waiting">
                 <Switch
                   checked={settings?.streaming_mode ?? true}
                   onCheckedChange={(v) => updateSettings({ streaming_mode: v })}
                 />
               </SettingRow>
               <Separator />
-              <SettingRow icon={ScrollText} title="Auto Scroll" desc="Auto-scroll while agents stream output">
+              <SettingRow icon={ArrowDownToLine} title="Auto Scroll" desc="Auto-scroll while agents stream output">
                 <Switch
                   checked={settings?.auto_scroll ?? true}
                   onCheckedChange={(v) => updateSettings({ auto_scroll: v })}
                 />
               </SettingRow>
               <Separator />
-              <SettingRow icon={FileCode} title="Markdown Rendering" desc="Render agent output as markdown">
+              <SettingRow icon={Pilcrow} title="Markdown Rendering" desc="Render agent output as markdown">
                 <Switch
                   checked={settings?.markdown_rendering ?? true}
                   onCheckedChange={(v) => updateSettings({ markdown_rendering: v })}
@@ -660,7 +666,7 @@ export default function ProfilePage() {
                 />
               </SettingRow>
               <Separator />
-              <SettingRow icon={FileCode} title="Export Format" desc="Default download format for verdicts">
+              <SettingRow icon={FileDown} title="Export Format" desc="Default download format for verdicts">
                 <Select
                   value={settings?.export_format || 'markdown'}
                   onValueChange={(v) => updateSettings({ export_format: v as 'markdown' | 'pdf' })}
@@ -681,7 +687,7 @@ export default function ProfilePage() {
           <TabsContent value="account" className="space-y-4">
             <GlassCard className="p-5">
               <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                <User className="h-4 w-4 text-primary" /> Account Details
+                <User className="h-4 w-4 text-muted-foreground" /> Account Details
               </h3>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -705,7 +711,7 @@ export default function ProfilePage() {
                 <Separator />
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2 text-sm">
-                    <Crown className="h-4 w-4 text-muted-foreground" /> Subscription
+                    <CreditCard className="h-4 w-4 text-muted-foreground" /> Subscription
                   </span>
                   <span className="text-sm font-medium capitalize">{plan}</span>
                 </div>

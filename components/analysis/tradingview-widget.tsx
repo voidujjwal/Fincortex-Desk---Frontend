@@ -72,7 +72,7 @@ export function TradingViewWidget({
       locale: 'en',
       enable_publishing: false,
       hide_side_toolbar: false,
-      allow_symbol_change: true,
+      allow_symbol_change: false,
       calendar: false,
       studies: ['STD;RSI', 'STD;MACD'],
       support_host: 'about:blank',
@@ -99,13 +99,13 @@ export function TradingViewWidget({
       {/* header */}
       <div className="flex items-center justify-between border-b border-border/60 px-3 py-2">
         <div className="flex items-center gap-2">
-          <BarChart3 className="h-4 w-4 text-primary" />
+          <BarChart3 className="h-4 w-4 text-muted-foreground" />
           <span className="text-sm font-semibold font-mono">{ticker}</span>
           <span className="text-xs text-muted-foreground">{market}</span>
         </div>
         <div className="flex items-center gap-2">
           <Select value={interval} onValueChange={setInterval_}>
-            <SelectTrigger className="h-8 w-[72px] border-border/60 bg-muted/30 text-xs">
+            <SelectTrigger aria-label="Chart interval" className="h-8 w-[72px] border-border/60 bg-muted/30 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -121,6 +121,7 @@ export function TradingViewWidget({
             size="icon"
             className="h-8 w-8"
             onClick={() => setFullscreen((f) => !f)}
+            aria-label={fullscreen ? 'Exit full screen chart' : 'Full screen chart'}
           >
             {fullscreen ? (
               <Minimize2 className="h-4 w-4" />

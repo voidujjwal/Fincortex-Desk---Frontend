@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Bot } from 'lucide-react';
+import { Cpu } from 'lucide-react';
 import { GlassCard } from '@/components/shared/glass-card';
 import { AgentIcon } from '@/components/shared/agent-icon';
 import {
@@ -36,7 +36,7 @@ export function ModelSelection({
   return (
     <GlassCard className="p-6">
       <div className="mb-4 flex items-center gap-2">
-        <Bot className="h-5 w-5 text-primary" />
+        <Cpu className="h-5 w-5 text-muted-foreground" />
         <h2 className="text-base font-semibold">Model Selection</h2>
         <span className="text-xs text-muted-foreground">
           Choose which AI model powers each agent

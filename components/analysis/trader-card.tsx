@@ -1,182 +1,203 @@
 'use client';
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  TrendingUp,
-  TrendingDown,
-  Minus,
-  Crosshair,
-  Gauge,
-  Timer,
-  Expand,
-  Minimize2,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Expand } from 'lucide-react';
 import { GlassCard } from '@/components/shared/glass-card';
 import { StatusBadge } from '@/components/shared/status-badge';
-import { Markdown } from '@/components/shared/markdown';
 import { Button } from '@/components/ui/button';
+import { EASE_OUT } from '@/components/shared/motion';
+import { ReportBody, ReaderDialog } from '@/components/analysis/report-body';
 import { DECISION_STYLES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
-import type { TraderOutput, Decision } from '@/lib/types';
+import type { TraderOutput, Decision, Market } from '@/lib/types';
 
-const DECISION_ICONS: Record<Decision, React.ElementType> = {
-  BUY: TrendingUp,
-  SELL: TrendingDown,
-  HOLD: Minus,
-};
+export function formatPrice(n: number, market?: Market | string) {
+  const currency = market === 'India' ? 'INR' : 'USD';
+  return new Intl.NumberFormat(market === 'India' ? 'en-IN' : 'en-US', {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: n < 10 ? 4 : 2,
+  }).format(n);
+}
 
+function titleCase(s: string) {
+  return s.charAt(0) + s.slice(1).toLowerCase();
+}
+
+/** Stop, entry and target on one line, spaced by price, so the trade's shape is visible. */
+function PriceLadder({
+  entry,
+  target,
+  stop,
+  market,
+}: {
+  entry?: number;
+  target?: number;
+  stop?: number;
+  market?: string;
+}) {
+  const points = [
+    stop != null && { key: 'stop', label: 'Stop', value: stop, tone: 'bg-destructive', text: 'text-destructive' },
+    entry != null && { key: 'entry', label: 'Entry', value: entry, tone: 'bg-foreground', text: 'text-foreground' },
+    target != null && { key: 'target', label: 'Target', value: target, tone: 'bg-success', text: 'text-success' },
+  ].filter(Boolean) as { key: string; label: string; value: number; tone: string; text: string }[];
+  if (points.length < 2) return null;
+
+  const values = points.map((p) => p.value);
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const span = hi - lo || 1;
+  const at = (v: number) => 8 + ((v - lo) / span) * 84; // keep labels inside the track
+
+  const upside = entry != null && target != null ? ((target - entry) / entry) * 100 : null;
+  const downside = entry != null && stop != null ? ((stop - entry) / entry) * 100 : null;
+
+  return (
+    <div className="mt-5">
+      <div className="relative h-14">
+        <div className="absolute inset-x-0 top-[22px] h-px bg-border" aria-hidden />
+        {points.map((p, i) => (
+          <motion.div
+            key={p.key}
+            className="absolute top-0 flex -translate-x-1/2 flex-col items-center"
+            initial={{ left: '50%', opacity: 0 }}
+            animate={{ left: `${at(p.value)}%`, opacity: 1 }}
+            transition={{ duration: 0.5, delay: 0.08 * i, ease: EASE_OUT }}
+          >
+            <span className={cn('text-xs', p.text)}>{p.label}</span>
+            <span className={cn('mt-1 h-2.5 w-2.5 rounded-full ring-2 ring-background', p.tone)} aria-hidden />
+            <span className="mt-1 whitespace-nowrap font-mono text-xs font-semibold">{formatPrice(p.value, market)}</span>
+          </motion.div>
+        ))}
+      </div>
+      {(upside != null || downside != null) && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          {upside != null && (
+            <>
+              <span className="font-medium text-success">{upside >= 0 ? '+' : ''}{upside.toFixed(1)}%</span> to target
+            </>
+          )}
+          {upside != null && downside != null && ' · '}
+          {downside != null && (
+            <>
+              <span className="font-medium text-destructive">{downside.toFixed(1)}%</span> to stop
+            </>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The trader's proposal. It is a proposal: the portfolio manager makes the call,
+ * so it stays quieter than the verdict and says so when it was overruled.
+ */
 export function TraderCard({
   trader,
   status = 'idle',
+  liveText,
+  market,
+  finalDecision,
 }: {
   trader: TraderOutput | null;
   status?: 'idle' | 'connecting' | 'running' | 'completed' | 'failed';
+  /** Streamed text while the trader is still writing. */
+  liveText?: string;
+  market?: Market | string;
+  finalDecision?: Decision;
 }) {
-  const [maximized, setMaximized] = useState(false);
-  const [expanded, setExpanded] = useState(true);
+  const [reading, setReading] = useState(false);
   const decision = trader?.decision;
   const style = decision ? DECISION_STYLES[decision] : null;
-  const Icon = decision ? DECISION_ICONS[decision] : Crosshair;
+  const running = !trader && (status === 'running' || status === 'connecting');
+  const overruled = decision && finalDecision && finalDecision !== decision;
+  const full = trader?.reasoning || trader?.plan || liveText || '';
 
   return (
-    <motion.div layout className={cn(maximized && 'fixed inset-4 z-50')}>
-      <GlassCard className="flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
-          <span className="text-sm font-semibold">Trader Agent</span>
-          <div className="flex items-center gap-1">
-            <StatusBadge status={status} pulse={status === 'running'} />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => setMaximized((m) => !m)}
-            >
-              {maximized ? <Minimize2 className="h-3.5 w-3.5" /> : <Expand className="h-3.5 w-3.5" />}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => setExpanded((e) => !e)}
-            >
-              {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-            </Button>
-          </div>
+    <GlassCard className="flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-semibold">Trader&rsquo;s plan</h3>
+          <StatusBadge status={status} pulse={running} />
         </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-9 w-9"
+          onClick={() => setReading(true)}
+          disabled={!full}
+          aria-label="Open the trader's full reasoning"
+        >
+          <Expand className="h-4 w-4" />
+        </Button>
+      </div>
 
-        <AnimatePresence initial={false}>
-          {expanded && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="overflow-hidden"
+      {trader ? (
+        <div className="px-4 pb-2 pt-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-sm text-muted-foreground">Proposed</span>
+            <span
+              className={cn(
+                'rounded-md border px-2 py-0.5 text-sm font-semibold',
+                style ? cn(style.text, style.border) : 'border-border',
+                overruled && 'line-through decoration-2 opacity-70'
+              )}
             >
-              <div
-                className={cn(
-                  'scrollbar-thin overflow-y-auto',
-                  maximized ? 'max-h-[calc(100vh-200px)]' : 'max-h-96'
-                )}
-              >
-                <div className="p-5">
-                  {/* decision */}
-                  <div className="flex items-center gap-4">
-                    <motion.div
-                      initial={{ scale: 0.8, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      className={cn(
-                        'flex h-16 w-16 items-center justify-center rounded-2xl border-2',
-                        style ? cn(style.bg, style.border) : 'bg-muted/40 border-border'
-                      )}
-                    >
-                      <Icon
-                        className={cn('h-8 w-8', style ? style.text : 'text-muted-foreground')}
-                      />
-                    </motion.div>
-                    <div>
-                      {decision ? (
-                        <>
-                          <div className={cn('text-3xl font-bold', style?.text)}>
-                            {decision}
-                          </div>
-                          {trader?.confidence != null && (
-                            <div className="mt-0.5 text-sm text-muted-foreground">
-                              {trader.confidence}% confidence
-                            </div>
-                          )}
-                        </>
-                      ) : (
-                        <div className="text-lg font-semibold text-muted-foreground">
-                          {status === 'running' ? 'Deciding…' : 'Awaiting analysis'}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* metrics */}
-                  {trader && (
-                    <div className="mt-5 grid grid-cols-3 gap-3">
-                      <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-                        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                          <Gauge className="h-3 w-3" /> Risk / Reward
-                        </div>
-                        <div className="mt-1 text-sm font-semibold">{trader.riskReward || '—'}</div>
-                      </div>
-                      <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-                        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                          <Timer className="h-3 w-3" /> Horizon
-                        </div>
-                        <div className="mt-1 text-sm font-semibold">{trader.timeHorizon || '—'}</div>
-                      </div>
-                      {trader.entryPrice != null && (
-                        <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-                          <div className="text-[10px] text-muted-foreground">Entry</div>
-                          <div className="mt-1 text-sm font-semibold font-mono">${trader.entryPrice}</div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* reasoning */}
-                  {trader?.reasoning && (
-                    <div className="mt-4">
-                      <div className="mb-1.5 text-xs font-semibold text-muted-foreground">Reasoning</div>
-                      <div className="scrollbar-thin max-h-48 overflow-y-auto">
-                        <Markdown content={trader.reasoning} />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* price targets */}
-                  {(trader?.targetPrice != null || trader?.stopLoss != null) && (
-                    <div className="mt-4 grid grid-cols-2 gap-3">
-                      {trader.targetPrice != null && (
-                        <div className="rounded-lg border border-success/30 bg-success/5 p-3">
-                          <div className="text-[10px] text-success">Target Price</div>
-                          <div className="mt-1 font-mono text-sm font-semibold text-success">
-                            ${trader.targetPrice}
-                          </div>
-                        </div>
-                      )}
-                      {trader.stopLoss != null && (
-                        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-                          <div className="text-[10px] text-destructive">Stop Loss</div>
-                          <div className="mt-1 font-mono text-sm font-semibold text-destructive">
-                            ${trader.stopLoss}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </motion.div>
+              {titleCase(trader.decision)}
+            </span>
+            {trader.confidence != null && (
+              <span className="text-sm text-muted-foreground">{trader.confidence}% confidence</span>
+            )}
+          </div>
+          {overruled && (
+            <motion.p
+              initial={{ opacity: 0, x: -6 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.25, delay: 0.3, ease: EASE_OUT }}
+              className="mt-2 text-sm"
+            >
+              The portfolio manager overruled this:{' '}
+              <span className={cn('font-semibold', DECISION_STYLES[finalDecision!].text)}>
+                {titleCase(finalDecision!)}
+              </span>
+            </motion.p>
           )}
-        </AnimatePresence>
-      </GlassCard>
-    </motion.div>
+
+          <PriceLadder entry={trader.entryPrice} target={trader.targetPrice} stop={trader.stopLoss} market={market} />
+
+          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-border/60 pt-3 text-sm">
+            <dt className="text-muted-foreground">Risk to reward</dt>
+            <dd className="text-right font-medium">{trader.riskReward || 'Not stated'}</dd>
+            <dt className="text-muted-foreground">Holding period</dt>
+            <dd className="text-right font-medium">{trader.timeHorizon || 'Not stated'}</dd>
+          </dl>
+        </div>
+      ) : null}
+
+      {(!trader || trader.reasoning) && (
+      <ReportBody
+        content={trader ? trader.reasoning || '' : liveText || ''}
+        running={running}
+        clampPx={140}
+        empty={
+          status === 'failed'
+            ? 'The trader failed to produce a plan.'
+            : trader
+              ? null
+              : 'Drafts a plan once the debate is settled.'
+        }
+      />
+      )}
+
+      <ReaderDialog
+        open={reading}
+        onOpenChange={setReading}
+        title="Trader's plan"
+        subtitle="The trader's full reasoning"
+        content={full}
+      />
+    </GlassCard>
   );
 }
